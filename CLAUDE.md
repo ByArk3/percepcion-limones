@@ -67,6 +67,10 @@ Reglas que salen de esto:
    **no cumple**. Se reporta así, explicando la causa (costo fijo con 100 fotos) y que de 500 a 1,000 fotos la
    variación es +5.6 %. No se cambia el criterio después de ver el resultado.
 
+**Servicio medido en la PC (30-nov):** latencia final mediana 272.1 ms, p95 315.2 ms (meta 150 ms: no cumple). El modelo
+tarda 31.9 ms; decodificar + preprocesar la foto original ~229 ms. Dos optimizaciones medidas del guardado en PostgreSQL
+(conexión reutilizada y `synchronous_commit off`): 457.6 → 272.1 ms. Modelo registrado saldría `candidato`.
+
 
 ---
 

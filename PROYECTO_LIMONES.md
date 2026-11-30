@@ -315,12 +315,43 @@ y 4 pestañas: Analizar (foto o zip, con descarga CSV), Historial, Lotes de Spar
 **Base de datos:** tabla `predicciones` (fecha, origen, archivo, MD5, clase, 3 probabilidades, latencia, versión y
 SHA-256 del modelo; la foto no se guarda) y tabla `predicciones_spark`.
 
-**Pruebas en la nube (fotos sintéticas, no son cifras del informe):** todos los endpoints responden; imagen dañada →
-error 422; para la misma foto la API dio las mismas probabilidades que Spark; `prueba_fotos_nuevas.py`: diferencia
-API vs script 4.6e-07.
+**Medido en la PC (30-nov-2026):**
 
-**PENDIENTE en la PC:** tamaño de las 3 imágenes, `curl` de ejemplo, latencia con 200 llamadas (mediana y p95),
-6 fotos nuevas y capturas de la web.
+| Imagen | Comprimida (CONTENT SIZE) | En disco (DISK USAGE) |
+|---|---|---|
+| `limon-backend:1.0` | 479 MB | 2.14 GB |
+| `limon-frontend:1.0` | 21 MB | 73.7 MB |
+| `postgres:17.6-alpine` | 111 MB | 398 MB |
+
+`curl` (en `resultados_servicio/evidencias_8_1.txt`):
+- `GET /health` → `{"estado":"ok","version_modelo":"modelo-v1","sha256":"8eec3d12...","sha256_coincide_con_info":true,...}`
+- `POST /predict` con `m_A26_601.jpg` → `maduro`, probabilidades verde 0.003633, pintón 0.031521, maduro 0.964845.
+  **Iguales a las de Spark** para la misma foto (`spark_predicciones.csv`: 0.0036334, 0.0315214, 0.9648453).
+
+| Medición (200 llamadas + 5 de calentamiento, fotos reales del dataset) | Ida y vuelta mediana | p95 | Backend mediana | Decodificar | Preprocesar | Modelo | Guardar en BD | Red + multipart |
+|---|---|---|---|---|---|---|---|---|
+| 1. Oficial inicial (`resultados_servicio/latencia_resumen.txt`) | 457.6 ms | 542.9 | 290.5 | — | — | — | — | — |
+| 2. Con desglose (`desglose/`) | 433.6 ms | 501.2 | 280.6 | 144.7 | 95.9 | 35.6 | 140.2 | 8.6 |
+| 3. Conexión a la BD reutilizada (`optimizado/`) | 414.5 ms | 459.9 | 266.6 | 139.9 | 93.1 | 33.6 | 129.4 | 8.9 |
+| 4. **Final: sin esperar al disco** (`sin_fsync/`) | **272.1 ms** | **315.2** | 259.5 | 135.9 | 93.2 | 31.9 | 3.0 | 6.5 |
+
+- **Meta (lógica 9, mediana < 150 ms): NO CUMPLE** (272.1 ms). **Criterio de promoción (p95 < 150 ms): NO CUMPLE** (315.2 ms).
+- **Dónde se va el tiempo (medición final):** decodificar la foto original del celular (JPEG completo + EXIF + reducir a
+  600 px) 135.9 ms y preprocesar (segmentar + corregir iluminación + recortar) 93.2 ms: **~229 ms, el 86 %** del tiempo
+  del servidor. **El modelo ResNet18 en CPU solo tarda 31.9 ms** (cumpliría la meta por sí solo).
+- **Optimizaciones medidas (no cambian ninguna predicción):**
+  1. Reutilizar una sola conexión a PostgreSQL: guardar bajó de 140.2 a 129.4 ms (poco: no era la causa principal).
+  2. No esperar a que cada guardado quede escrito en disco (`synchronous_commit off`): guardar bajó de 129.4 a 3.0 ms.
+     Prueba directa en PostgreSQL: INSERT 42.4 ms con espera y 0.4 ms sin ella (disco virtual de Docker Desktop).
+     Costo: ante un apagón se perderían las predicciones del último instante (menos de 1 s); la base no se corrompe.
+  Resultado: mediana de 457.6 a **272.1 ms (−40.5 %)**, p95 de 542.9 a 315.2 ms.
+- **Por qué no se puede bajar más sin cambiar el sistema:** el preprocesamiento es el acordado y el mismo del
+  entrenamiento; cambiarlo (por ejemplo, decodificar la foto a menor resolución) haría que las predicciones de la API
+  dejen de coincidir con las del modelo entrenado. Opciones para el futuro (no hechas): que el celular envíe la foto ya
+  reducida, o reentrenar con un preprocesamiento más liviano.
+- Los 2.8 ms del notebook no se comparan: GPU, por lotes y con las fotos ya preprocesadas.
+
+**PENDIENTE en la PC:** 6 fotos nuevas y capturas de la web.
 
 ## 9. MLflow: seguimiento y registro (secciones 8.2 y 8.3)
 
@@ -343,7 +374,7 @@ Cada corrida guarda por época `perdida_train`, `perdida_val`, `f1_train`, `f1_v
   la latencia y las figuras como artefactos.
 - Registra **`limon-madurez` versión 1** con tag `sha256 = 8eec3d12...`.
 - **Criterio de promoción:** 7 metas y latencia p95 < 150 ms en el contenedor → alias `produccion`; si no, `candidato`.
-  Hoy: **candidato** (F1 Pintón 0.743 < 0.75; latencia p95 aún PENDIENTE).
+  Hoy: **candidato** (F1 Pintón 0.743 < 0.75 y latencia p95 315.2 ms > 150 ms).
 - **Cómo sabe el servicio qué versión usa:** el backend devuelve el `sha256` en `/health` y en cada `/predict`; cada
   fila de PostgreSQL lo guarda; el mismo valor es el tag de la versión 1 en el registro.
 
@@ -373,8 +404,8 @@ Cada corrida guarda por época `perdida_train`, `perdida_val`, `f1_train`, `f1_v
 |---|---|---|---|---|
 | Entrenamiento ResNet18, 5 corridas (Colab, GPU T4) | 164.9 s | 70 W | 0.00321 kWh | 0.72 g (referencia) |
 | Spark: job + mediciones (PC, i7-4770) | 30.8 min | 84 W | 0.04312 kWh | 9.68 g |
-| API: pruebas de latencia (PC) | PENDIENTE | 84 W | PENDIENTE | PENDIENTE |
-| **Total (sin la API)** | | | **0.04633 kWh** | **≈ 10.4 g** |
+| API: 4 mediciones de latencia (PC) | 5.04 min (800 llamadas) | 84 W | 0.00706 kWh | 1.58 g |
+| **Total** | | | **0.05338 kWh** | **≈ 12.0 g** |
 
 - Factor de la red del Perú: **224.48 g CO2/kWh (2024)**, Our World in Data con datos de Ember
   (https://ourworldindata.org/co2/country/peru). Rango de otras fuentes: 197 g/kWh (LowCarbonPower) a 238 g/kWh
@@ -497,7 +528,7 @@ La PC no tiene GPU NVIDIA: el entrenamiento se hizo en Colab y la inferencia (Sp
 | 16-nov | Corrida final de entrenamiento en Colab (GPU T4). Se suben `modelo_info.json`, `preprocesamiento.py` y el notebook con salidas; Release `modelo-v1` con el `.pt`. Se descarga el dataset del Drive a la PC (236 fotos). Imagen `limon-spark:1.0` construida y `correr_todo.ps1` ejecutado en la PC: resultados de Spark subidos. Se crea el servicio (frontend + backend + PostgreSQL) y se levanta en la PC |
 | 18-nov | `src/` completo (entrenar, evaluar, perfil, registro MLflow, huella), `requirements.txt` exacto, `data/README.md`, README de reproducibilidad, `docs/pendientes.md` |
 | 28-nov | Este documento |
-| 30-nov | Decisiones: corrida final = 16-nov, `H1_UMBRAL_FINAL = 0.949` en los notebooks, H2 con valor absoluto |
+| 30-nov | Decisiones: corrida final = 16-nov, `H1_UMBRAL_FINAL = 0.949` en los notebooks, H2 con valor absoluto. Evidencias 8.1 en la PC: tamaños, `curl` y latencia; desglose por etapa y 2 optimizaciones del guardado (457.6 → 272.1 ms) |
 
 ## 17. Limitaciones y problemas conocidos
 
@@ -511,6 +542,8 @@ La PC no tiene GPU NVIDIA: el entrenamiento se hizo en Colab y la inferencia (Sp
 - **Comparación secuencial vs Spark** con distinto tamaño de lote (1 vs 16); explicado arriba y con opción para repetirla.
 - **Huella:** estimación de orden de magnitud (TDP como tope, sin el resto de la PC; región de Colab desconocida).
 - **El clásico supera a la ResNet18** en F1 macro (0.897 vs 0.870): H1 no se cumple.
+- **Latencia de la API:** mediana 272.1 ms (meta < 150 ms, no cumple). El modelo tarda 31.9 ms; el 86 % del tiempo es
+  decodificar y preprocesar fotos de celular a resolución completa (preprocesamiento acordado, no se cambia).
 - **H2 no se cumple** (−28.3 % de 100 a 1,000 fotos, por el costo fijo con lotes chicos).
 - **Dataset sin la limpieza final:** se decidió no reentrenar; la corrida del 16-nov es la final.
 
@@ -521,14 +554,14 @@ Detalle y comandos en `docs/pendientes.md`.
 | Quién | Qué | Sección |
 |---|---|---|
 | Equipo | ~~Decisiones~~ RESUELTAS el 30-nov: corrida final = 16-nov; `H1_UMBRAL_FINAL = 0.949`; H2 con valor absoluto (no cumple) | 3.4 / 5.4 / 7.4 |
-| PC | Tamaño de imágenes, `curl`, latencia con 200 llamadas | 8.1 |
+| PC | ~~Tamaño de imágenes, `curl`, latencia~~ HECHO el 30-nov (272.1 ms tras 2 optimizaciones) | 8.1 |
 | Equipo + PC | 6 fotos nuevas (2 por clase) y `prueba_fotos_nuevas.py` | 8.1 |
 | PC | Capturas de la web | 8.1 |
 | PC | `registrar_modelo.py` y capturas de MLflow | 8.2 / 8.3 |
 | PC | Prueba desde un clon limpio | 8.4 / 11.1 |
 | Colab | `perfilar_entrenamiento.py` | 5.5 |
 | Colab | Corrida con `SOLO_NUEVAS = True` (Tarea G) | 5 |
-| PC | `huella.py --api-min` con el tiempo real de la API; verificar TDP | 9.2 |
+| — | ~~Huella con el tiempo de la API~~ HECHO (≈ 12.0 g); falta verificar los TDP | 9.2 |
 | Equipo | Informe (secciones 1 a 12), bitácora, declaración de uso de IA, video de 5 a 8 min, exposición | todas |
 
 ## 19. Índice de archivos de evidencia
@@ -547,7 +580,9 @@ Detalle y comandos en `docs/pendientes.md`.
 | Punto de cruce | `resultados_spark/tablas/spark_cruce.csv`, `figuras/spark_cruce.png` | 7.4 |
 | Salida de consola completa | `resultados_spark/consola_correr_todo_2026-11-16.txt` | 7 |
 | Diagrama | `pipeline/README.md`, `README.md`, este documento | 7.2 |
-| Servicio: latencia, `curl`, tamaños, fotos nuevas | `resultados_servicio/` (PENDIENTE) | 8.1 |
+| Servicio: tamaños y `curl` | `resultados_servicio/evidencias_8_1.txt` | 8.1 |
+| Latencia (4 mediciones) | `resultados_servicio/latencia_resumen.txt`, `desglose/`, `optimizado/`, `sin_fsync/` | 8.1 |
+| Fotos nuevas | `resultados_servicio/fotos_nuevas.txt` (PENDIENTE) | 8.1 |
 | MLflow: registro | `resultados_mlflow/registro_modelo.txt` (PENDIENTE) | 8.2 / 8.3 |
 | Perfil del entrenamiento | `resultados_perfil/` (PENDIENTE) | 5.5 |
 | Huella | `src/huella.py`, `docs/resultados_para_informe.md` | 9.2 |

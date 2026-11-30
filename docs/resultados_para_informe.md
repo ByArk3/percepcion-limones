@@ -17,7 +17,7 @@
 | Spark, salida de consola completa | `resultados_spark/consola_correr_todo_2026-11-16.txt` |
 | Spark, plan con `PartitionFilters` | `resultados_spark/plan_partition_filters.txt` |
 | Diagrama del sistema (7.2) | `pipeline/README.md` (sección 7) y `README.md` (arquitectura completa) |
-| Servicio (8.1) | `servicio/README.md`; resultados reales en `resultados_servicio/` (**PENDIENTE**) |
+| Servicio (8.1) | `servicio/README.md`; resultados reales en `resultados_servicio/` (tamaños, `curl`, 4 mediciones de latencia) |
 
 ---
 
@@ -27,7 +27,7 @@
 |---|---|---|---|
 | Entrenamiento y evaluación | Google Colab, 16-nov-2026 17:17 | GPU Tesla T4 | Python 3.13.16, PyTorch 2.14.1+cu130, torchvision 0.29.1+cu130, MLflow 3.18.0, OpenCV 4.14.0 |
 | Spark (inferencia por lotes) | PC de Franco, Docker Desktop (WSL2), 16-nov-2026 21:47 | Intel Core i7-4770 @ 3.40 GHz, **4 núcleos físicos / 8 lógicos**; Docker con 8 CPUs y 14.3 GB de RAM | Imagen `limon-spark:1.0`: Python 3.11.18, OpenJDK 17.0.21, PySpark 4.0.1, PyTorch 2.15.0+cpu, torchvision 0.29.2+cpu, NumPy 2.3.5, pandas 2.3.3, OpenCV 5.0.0, Pillow 12.0.0, PyArrow 20.0.0, MLflow 3.18.0 |
-| Servicio (API + web + BD) | PC de Franco, Docker Desktop | igual que Spark | **PENDIENTE** de correr en la PC |
+| Servicio (API + web + BD) | PC de Franco, Docker Desktop, 30-nov-2026 | igual que Spark | FastAPI 0.163.1, PyTorch 2.15.0+cpu, PostgreSQL 17.6, nginx 1.28.0 |
 
 - Imagen Docker de Spark: **1.12 GB** comprimida (CONTENT SIZE) y **3.97 GB** en disco (DISK USAGE). Construcción: 694 s.
 - El modelo se entrenó en GPU y la inferencia corre en CPU. Un modelo TorchScript entrenado en GPU funciona igual en CPU.
@@ -200,21 +200,54 @@ para explicar por qué se anuló el criterio de eficiencia.
 
 ---
 
-## 5. Servicio (sección 8) · PENDIENTE de correr en la PC
+## 5. Servicio (sección 8.1) · PC, 30-nov-2026
 
-Código listo y probado en la nube con fotos sintéticas (ver `servicio/README.md`). Falta en la PC:
+Tres contenedores con `docker-compose.yml` (frontend nginx, backend FastAPI + PyTorch CPU, PostgreSQL 17.6).
 
-| Evidencia | Cómo | Estado |
+| Imagen | Comprimida (CONTENT SIZE) | En disco (DISK USAGE) |
 |---|---|---|
-| Tamaño de las imágenes `limon-backend:1.0`, `limon-frontend:1.0`, `postgres:17.6-alpine` | `docker images` | PENDIENTE |
-| `curl` a `/health` y `/predict` con su respuesta | `servicio/README.md`, evidencia 2 | PENDIENTE |
-| Latencia mediana y p95 (200 llamadas, en el contenedor) | `pruebas/medir_latencia.py` | PENDIENTE |
-| 6 fotos nuevas (2 por clase), API vs script | `pruebas/prueba_fotos_nuevas.py` | PENDIENTE (faltan las fotos del equipo) |
-| Capturas de la página web | navegador en http://localhost:8080 | PENDIENTE |
-| MLflow: captura comparando corridas, tags, registro `limon-madurez` | Tarea D | PENDIENTE |
+| `limon-backend:1.0` | 479 MB | 2.14 GB |
+| `limon-frontend:1.0` | 21 MB | 73.7 MB |
+| `postgres:17.6-alpine` | 111 MB | 398 MB |
 
-Criterio de promoción acordado (Tarea D): cumplir las 7 metas **y** p95 < 150 ms en el contenedor →
-alias `produccion`; si no, `candidato`. Hoy ya se sabe que falla F1 Pintón (0.743 < 0.75) → saldría **candidato**.
+`curl` (en `resultados_servicio/evidencias_8_1.txt`):
+- `GET /health` → `{"estado":"ok","version_modelo":"modelo-v1","sha256":"8eec3d12...","sha256_coincide_con_info":true,...}`
+- `POST /predict` con `m_A26_601.jpg` → `maduro`, probabilidades verde 0.003633, pintón 0.031521, maduro 0.964845.
+  **Iguales a las de Spark** para la misma foto (`spark_predicciones.csv`: 0.0036334, 0.0315214, 0.9648453).
+
+### Latencia en el contenedor
+
+| Medición (200 llamadas + 5 de calentamiento, fotos reales del dataset) | Ida y vuelta mediana | p95 | Backend mediana | Decodificar | Preprocesar | Modelo | Guardar en BD | Red + multipart |
+|---|---|---|---|---|---|---|---|---|
+| 1. Oficial inicial (`resultados_servicio/latencia_resumen.txt`) | 457.6 ms | 542.9 | 290.5 | — | — | — | — | — |
+| 2. Con desglose (`desglose/`) | 433.6 ms | 501.2 | 280.6 | 144.7 | 95.9 | 35.6 | 140.2 | 8.6 |
+| 3. Conexión a la BD reutilizada (`optimizado/`) | 414.5 ms | 459.9 | 266.6 | 139.9 | 93.1 | 33.6 | 129.4 | 8.9 |
+| 4. **Final: sin esperar al disco** (`sin_fsync/`) | **272.1 ms** | **315.2** | 259.5 | 135.9 | 93.2 | 31.9 | 3.0 | 6.5 |
+
+- **Meta (lógica 9, mediana < 150 ms): NO CUMPLE** (272.1 ms). **Criterio de promoción (p95 < 150 ms): NO CUMPLE** (315.2 ms).
+- **Dónde se va el tiempo (medición final):** decodificar la foto original del celular (JPEG completo + EXIF + reducir a
+  600 px) 135.9 ms y preprocesar (segmentar + corregir iluminación + recortar) 93.2 ms: **~229 ms, el 86 %** del tiempo
+  del servidor. **El modelo ResNet18 en CPU solo tarda 31.9 ms** (cumpliría la meta por sí solo).
+- **Optimizaciones medidas (no cambian ninguna predicción):**
+  1. Reutilizar una sola conexión a PostgreSQL: guardar bajó de 140.2 a 129.4 ms (poco: no era la causa principal).
+  2. No esperar a que cada guardado quede escrito en disco (`synchronous_commit off`): guardar bajó de 129.4 a 3.0 ms.
+     Prueba directa en PostgreSQL: INSERT 42.4 ms con espera y 0.4 ms sin ella (disco virtual de Docker Desktop).
+     Costo: ante un apagón se perderían las predicciones del último instante (menos de 1 s); la base no se corrompe.
+  Resultado: mediana de 457.6 a **272.1 ms (−40.5 %)**, p95 de 542.9 a 315.2 ms.
+- **Por qué no se puede bajar más sin cambiar el sistema:** el preprocesamiento es el acordado y el mismo del
+  entrenamiento; cambiarlo (por ejemplo, decodificar la foto a menor resolución) haría que las predicciones de la API
+  dejen de coincidir con las del modelo entrenado. Opciones para el futuro (no hechas): que el celular envíe la foto ya
+  reducida, o reentrenar con un preprocesamiento más liviano.
+- Los 2.8 ms del notebook no se comparan: GPU, por lotes y con las fotos ya preprocesadas.
+
+| Evidencia pendiente | Cómo | Estado |
+|---|---|---|
+| 6 fotos nuevas (2 por clase), API vs script | `pruebas/prueba_fotos_nuevas.py` | PENDIENTE (faltan las fotos del equipo) |
+| Capturas de la página web y de `/docs` | navegador | PENDIENTE |
+| MLflow: captura comparando corridas y registro | `src/registrar_modelo.py` | PENDIENTE |
+
+Criterio de promoción (Tarea D): 7 metas **y** p95 < 150 ms → `produccion`; si no, `candidato`.
+Falla F1 Pintón (0.743) y la latencia p95 (315.2 ms) → **candidato**.
 
 ---
 
@@ -242,7 +275,7 @@ Contenido real del `mlflow.db` (bajado del Drive, carpeta `modelo`):
   Argumento sugerido (confirmarlo el equipo): la corregida no pierde frente a CLAHE y usa un paso menos de preprocesamiento.
   Con 35 fotos de prueba, 0.857 vs 0.828 es una diferencia de ~1 foto: no es concluyente.
 - **Registro (8.3), probado con este `mlflow.db`:** modelo `limon-madurez`, versión 1, tag `sha256 = 8eec3d12...`,
-  alias **`candidato`**. Motivo: F1 Pintón 0.743 < 0.75 (y la latencia p95 aún no se mide). Criterio de promoción:
+  alias **`candidato`**. Motivo: F1 Pintón 0.743 < 0.75 y latencia p95 315.2 ms > 150 ms. Criterio de promoción:
   7 metas + p95 < 150 ms en el contenedor → `produccion`. **PENDIENTE:** correrlo en la PC (ver `docs/pendientes.md`, B4).
 - **Cómo sabe el servicio qué versión usa:** el backend carga `modelo/` y devuelve el `sha256` en `/health` y en cada
   `/predict`; cada fila de la tabla `predicciones` de PostgreSQL guarda ese `sha256`; el mismo valor es el tag de la
@@ -254,14 +287,15 @@ Contenido real del `mlflow.db` (bajado del Drive, carpeta `modelo`):
 |---|---|---|---|---|
 | Entrenamiento ResNet18, 5 corridas (Colab, GPU T4) | 164.9 s (mlflow.db) | 70 W | 0.00321 kWh | 0.72 g * |
 | Spark: job + mediciones (PC, i7-4770) | 30.8 min (consola) | 84 W | 0.04312 kWh | 9.68 g |
-| API: pruebas de latencia (PC) | PENDIENTE | 84 W | PENDIENTE | PENDIENTE |
-| **Total (sin la API)** | | | **0.04633 kWh** | **≈ 10.4 g** |
+| API: 4 mediciones de latencia (PC, i7-4770) | 5.04 min (suma de las 800 llamadas medidas) | 84 W | 0.00706 kWh | 1.58 g |
+| **Total** | | | **0.05338 kWh** | **≈ 12.0 g** |
 
 - Factor de la red del Perú: **224.48 g CO2/kWh (2024)**, Our World in Data con datos de Ember
   (https://ourworldindata.org/co2/country/peru). Otras fuentes: 197 g/kWh (LowCarbonPower, 12 meses a may-2026,
   https://lowcarbonpower.org/region/Peru) y 238 g/kWh (Inzonex 2025, https://inzonex.co.uk/poweratlas/peru/).
   No se encontró un factor oficial publicado por MINEM/COES: **PENDIENTE** si el docente lo exige.
 - \* El servidor de Colab no está en el Perú (región desconocida): esa fila es solo referencia.
+- Tiempo de la API: suma de las 800 llamadas medidas en las 4 corridas de latencia (84.6 + 85.2 + 78.0 + 54.6 s).
 - Potencia = TDP (tope): i7-4770 84 W (TechPowerUp / Intel ARK del 4770K; **verificar** en la ficha del 4770,
   https://ark.intel.com), T4 70 W (hoja de datos de NVIDIA; **verificar**). No incluye el resto de la PC, así que la
   cifra es de orden de magnitud. El tiempo de entrenamiento cuenta solo las 5 corridas de ResNet18, no todo el notebook
