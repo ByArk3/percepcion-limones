@@ -24,26 +24,9 @@ Al terminar cada bloque: `git add <carpeta>`, `git commit -m "..."` y `git push`
 
 ## B. En la PC (servicio levantado con `docker compose up -d`)
 
-### B1. Evidencias de la sección 8.1
+### B1. Evidencias de la sección 8.1: HECHO (30-nov)
 
-```powershell
-docker images limon-backend:1.0
-docker images limon-frontend:1.0
-docker images postgres:17.6-alpine
-curl.exe http://localhost:8000/health
-curl.exe -F "archivo=@D:\Proyectos\percepcion-limones\dataset_limon_sutil\etiquetado_final_agregarfotos\Ark\maduro_ark\m_A26_601.jpg" http://localhost:8000/predict
-```
-
-Copiar la salida de esos comandos en `resultados_servicio\evidencias_8_1.txt` (o mandarla en el chat).
-
-```powershell
-docker compose run --rm `
-  -v "D:\Proyectos\percepcion-limones\dataset_limon_sutil\etiquetado_final_agregarfotos:/fotos:ro" `
-  backend python /pruebas/medir_latencia.py --url http://backend:8000 --fotos /fotos --llamadas 200
-```
-
-Deja `resultados_servicio/latencia.csv` y `latencia_resumen.txt` (mediana y p95; meta: mediana < 150 ms).
-Anotar cuántos minutos tardó: es el dato de la API para la huella (C3).
+Tamaños, `curl` y latencia en `resultados_servicio/` (final: `sin_fsync/`, mediana 272.1 ms, p95 315.2 ms).
 
 ### B2. Fotos nuevas (necesita 6 fotos del equipo)
 
@@ -68,17 +51,17 @@ Subir: `git add resultados_servicio pruebas/capturas`.
 
 Necesita la carpeta `resultados_colab_16nov` (el `resultados.zip` del 16-nov descomprimido; si no está:
 `Expand-Archive "$env:USERPROFILE\Downloads\resultados.zip" D:\Proyectos\percepcion-limones\resultados_colab_16nov`).
-Hacerlo **después** de B1, para que tome la latencia p95 real.
+Usa la latencia de la configuración final del servicio (`sin_fsync`, p95 315.2 ms).
 
 ```powershell
 docker run --rm -v "${PWD}:/repo" -v "D:\Proyectos\percepcion-limones\resultados_colab_16nov:/colab" -w /repo `
   limon-spark:1.0 python src/registrar_modelo.py --mlflow-db /colab/mlflow.db `
   --tabla-metas /colab/tablas/tabla_metas.csv --figuras /colab/figuras --commit 44b7ddf `
-  --latencia resultados_servicio/latencia_resumen.txt
+  --latencia resultados_servicio/sin_fsync/latencia_resumen.txt
 ```
 
 - Hace una copia de respaldo del `mlflow.db`, agrega tags (integrante, commit, entorno) a las 5 corridas de
-  entrenamiento, registra `limon-madurez` versión 1 y le pone el alias. Hoy saldrá **candidato** (F1 Pintón 0.743 < 0.75).
+  entrenamiento, registra `limon-madurez` versión 1 y le pone el alias. Saldrá **candidato** (F1 Pintón 0.743 < 0.75 y p95 315.2 ms > 150 ms).
 - Deja `resultados_mlflow/registro_modelo.txt` → subirlo.
 
 Abrir la interfaz de MLflow para las capturas:
@@ -137,17 +120,10 @@ La forma más simple usa lo que el notebook ya tiene:
 La fila "todas las fotos" es la corrida del 16-nov (F1 macro 0.870 ± 0.023). Con eso se arma la tabla de 2 filas.
 Ojo: esta corrida NO reemplaza al modelo final (no subir su `modelo/` ni su `.pt`).
 
-### C3. Huella computacional (sección 9.2)
+### C3. Huella computacional: HECHO
 
-Con el tiempo de la API de B1 (en minutos):
-
-```powershell
-python src/huella.py --api-min <minutos>
-```
-
-Sin la API ya da: entrenamiento 0.00321 kWh, Spark 0.04312 kWh, total ≈ 10.4 g de CO2 (factor 224.48 g/kWh,
-Our World in Data 2024). **Verificar** en https://ark.intel.com que el TDP del i7-4770 es 84 W y en la hoja de datos
-de NVIDIA que el de la T4 es 70 W.
+`python src/huella.py --api-min 5.04` (5.04 min = suma de las 800 llamadas medidas): total 0.05338 kWh ≈ 12.0 g de CO2.
+Falta solo **verificar** en https://ark.intel.com que el TDP del i7-4770 es 84 W y en la hoja de NVIDIA que el de la T4 es 70 W.
 
 ## D. Solo el equipo
 

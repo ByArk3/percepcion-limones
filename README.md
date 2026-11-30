@@ -45,7 +45,7 @@ percepcion-limones/
 ├── servicio/                       sección 8.1: backend (API), frontend (web) y base de datos
 ├── pruebas/                        evidencias de 8.1: latencia (mediana y p95) y fotos nuevas
 ├── resultados_spark/               resultados reales de Spark (PC, 16-nov)
-├── resultados_servicio/            resultados reales del servicio (PENDIENTE)
+├── resultados_servicio/            resultados reales del servicio (tamaños, curl, latencia)
 ├── resultados_mlflow/              resumen del registro del modelo (PENDIENTE)
 ├── resultados_perfil/              perfil del entrenamiento (PENDIENTE)
 ├── docs/resultados_para_informe.md todas las cifras reales y cómo interpretarlas
@@ -123,9 +123,9 @@ python -m src.evaluar  --fotos D:\Proyectos\percepcion-limones\dataset_limon_sut
 | Entrenamiento y evaluación (Colab, 16-nov) | 4 a 6 | Hecho |
 | Escalamiento del entrenamiento | 5.5 | Código listo (`src/perfilar_entrenamiento.py`); falta correrlo |
 | Pipeline de Spark en Docker | 7 | Hecho en la PC el 16-nov |
-| Servicio (web + API + PostgreSQL) | 8.1 | Funcionando en la PC; faltan latencia, `curl`, tamaños y fotos nuevas |
+| Servicio (web + API + PostgreSQL) | 8.1 | Funcionando en la PC; latencia mediana 272.1 ms / p95 315.2 ms (meta 150 ms: no cumple; el modelo tarda 31.9 ms). Faltan fotos nuevas y capturas |
 | MLflow: comparación y registro | 8.2, 8.3 | Código listo y probado con el `mlflow.db` real (`src/registrar_modelo.py`); falta correrlo en la PC |
 | Reproducibilidad | 8.4, 11 | Este README; falta probarlo desde un clon limpio en la PC |
-| Huella computacional | 9.2 | Calculada con tiempos reales (`src/huella.py`); falta el tiempo de la API |
+| Huella computacional | 9.2 | ≈ 12.0 g de CO2 con tiempos reales (`src/huella.py --api-min 5.04`); falta verificar los TDP |
 
 Lo que falta, con los comandos exactos: `docs/pendientes.md`.
