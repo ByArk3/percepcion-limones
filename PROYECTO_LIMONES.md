@@ -376,7 +376,9 @@ Cada corrida guarda por época `perdida_train`, `perdida_val`, `f1_train`, `f1_v
 - **Cómo sabe el servicio qué versión usa:** el backend devuelve el `sha256` en `/health` y en cada `/predict`; cada
   fila de PostgreSQL lo guarda; el mismo valor es el tag de la versión 1 en el registro.
 
-**PENDIENTE:** correrlo en la PC después de medir la latencia y sacar las capturas de la interfaz de MLflow.
+**Hecho en la PC (30-nov):** `limon-madurez` versión 1 con alias **`candidato`** y tags `sha256`, `metas_cumplidas = 6/7`,
+`latencia_p95_ms = 315.2`, `criterio` y `motivo`. Mejor F1 de validación por corrida (época): s42 1.000 (6), s7 0.921 (5),
+s123 1.000 (5), cruda 1.000 (6), CLAHE 0.964 (6). Detalle en `resultados_mlflow/` y en el README.
 
 ## 10. Reproducibilidad (sección 8.4)
 
@@ -526,6 +528,7 @@ La PC no tiene GPU NVIDIA: el entrenamiento se hizo en Colab y la inferencia (Sp
 | 16-nov | Corrida final de entrenamiento en Colab (GPU T4). Se suben `modelo_info.json`, `preprocesamiento.py` y el notebook con salidas; Release `modelo-v1` con el `.pt`. Se descarga el dataset del Drive a la PC (236 fotos). Imagen `limon-spark:1.0` construida y `correr_todo.ps1` ejecutado en la PC: resultados de Spark subidos. Se crea el servicio (frontend + backend + PostgreSQL) y se levanta en la PC |
 | 18-nov | `src/` completo (entrenar, evaluar, perfil, registro MLflow, huella), `requirements.txt` exacto, `data/README.md`, README de reproducibilidad, `docs/pendientes.md` |
 | 28-nov | Este documento |
+| 30-nov | MLflow: tags en las 5 corridas, `limon-madurez` v1 registrado como `candidato`, resumen de corridas |
 | 30-nov | Decisiones: corrida final = 16-nov, `H1_UMBRAL_FINAL = 0.949` en los notebooks, H2 con valor absoluto. Evidencias 8.1 en la PC: tamaños, `curl` y latencia; desglose por etapa y 2 optimizaciones del guardado (457.6 → 272.1 ms) |
 
 ## 17. Limitaciones y problemas conocidos
@@ -551,7 +554,7 @@ Solo lo que pide la plantilla. Comandos en `docs/pendientes.md`.
 
 | Qué | Sección | Dónde |
 |---|---|---|
-| Captura de MLflow comparando corridas y registro del modelo (`src/registrar_modelo.py`) | 8.2 / 8.3 | PC |
+| Captura de la interfaz de MLflow comparando corridas (los datos ya están en `resultados_mlflow/`) | 8.2 | PC |
 | Perfil del entrenamiento (`src/perfilar_entrenamiento.py`) | 5.5 | Colab |
 | Redactar el informe (secciones 1 a 12) | todas | Equipo |
 | Fragmentos de código con explicación (job del pipeline, API y Dockerfile) | 11.2 | Equipo |
@@ -577,7 +580,7 @@ Solo lo que pide la plantilla. Comandos en `docs/pendientes.md`.
 | Diagrama | `pipeline/README.md`, `README.md`, este documento | 7.2 |
 | Servicio: tamaños y `curl` | `resultados_servicio/evidencias_8_1.txt` | 8.1 |
 | Latencia (4 mediciones) | `resultados_servicio/latencia_resumen.txt`, `desglose/`, `optimizado/`, `sin_fsync/` | 8.1 |
-| MLflow: registro | `resultados_mlflow/registro_modelo.txt` (PENDIENTE) | 8.2 / 8.3 |
+| MLflow: registro y comparación de corridas | `resultados_mlflow/registro_modelo.txt`, `resultados_mlflow/resumen_mlflow.md` | 8.2 / 8.3 |
 | Perfil del entrenamiento | `resultados_perfil/` (PENDIENTE) | 5.5 |
 | Huella | `src/huella.py`, `docs/resultados_para_informe.md` | 9.2 |
 | Cifras e interpretación | `docs/resultados_para_informe.md` | todas |

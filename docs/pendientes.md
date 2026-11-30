@@ -8,35 +8,17 @@ tamaños de imágenes), 8.4 y 11.1 (README, `requirements.txt`, `data/README.md`
 Decisiones del equipo: ver `CLAUDE.md` (corrida final 16-nov, `H1_UMBRAL_FINAL = 0.949`, H2 con valor absoluto,
 demostración en vivo en vez de video).
 
-### 1. MLflow: captura comparando corridas y registro del modelo (secciones 8.2 y 8.3) · PC
+### 1. MLflow (secciones 8.2 y 8.3): HECHO el 30-nov
 
-Necesita la carpeta `resultados_colab_16nov` (el `resultados.zip` del 16-nov descomprimido; si no está:
-`Expand-Archive "$env:USERPROFILE\Downloads\resultados.zip" D:\Proyectos\percepcion-limones\resultados_colab_16nov`).
-Usa la latencia de la configuración final del servicio (`sin_fsync`, p95 315.2 ms).
-
-```powershell
-docker run --rm -v "${PWD}:/repo" -v "D:\Proyectos\percepcion-limones\resultados_colab_16nov:/colab" -w /repo `
-  limon-spark:1.0 python src/registrar_modelo.py --mlflow-db /colab/mlflow.db `
-  --tabla-metas /colab/tablas/tabla_metas.csv --figuras /colab/figuras --commit 44b7ddf `
-  --latencia resultados_servicio/sin_fsync/latencia_resumen.txt
-```
-
-- Hace una copia de respaldo del `mlflow.db`, agrega tags (integrante, commit, entorno) a las 5 corridas de
-  entrenamiento, registra `limon-madurez` versión 1 y le pone el alias. Saldrá **candidato** (F1 Pintón 0.743 < 0.75 y p95 315.2 ms > 150 ms).
-- Deja `resultados_mlflow/registro_modelo.txt` → subirlo.
-
-Abrir la interfaz de MLflow para las capturas:
+Registro y comparación de corridas en `resultados_mlflow/` y en el README. Solo falta, si se quiere cumplir la plantilla
+al pie de la letra en 8.2 ("captura de la interfaz con varias ejecuciones comparadas"), una captura:
 
 ```powershell
-docker run --rm -p 5000:5000 -v "D:\Proyectos\percepcion-limones\resultados_colab_16nov:/colab" `
-  limon-spark:1.0 mlflow ui --host 0.0.0.0 --port 5000 --backend-store-uri sqlite:////colab/mlflow.db
+docker run --rm -p 5000:5000 -v "D:\Proyectos\percepcion-limones\resultados_colab_16nov:/colab" limon-spark:1.0 mlflow ui --host 0.0.0.0 --port 5000 --backend-store-uri sqlite:////colab/mlflow.db
 ```
 
-En http://localhost:5000:
-1. Experimento `limon_madurez` → marcar las 5 corridas `resnet18_*` → **Compare** → captura (gráfico de `f1_val`
-   por época y tabla de métricas `test_*`). Esto explica por qué se eligió la configuración final (sección 8.2).
-2. **Models** → `limon-madurez` → versión 1 → captura con el alias `candidato` y los tags (sección 8.3).
-Cerrar con `Ctrl + C`.
+En http://localhost:5000: elegir **Model training** (arriba a la izquierda), entrar a `limon_madurez`, marcar las 5
+corridas `resnet18_*`, **Compare**, captura en `pruebas/capturas/`.
 
 ### 2. Escalamiento del entrenamiento (sección 5.5, opción 2 de la plantilla) · Colab
 

@@ -39,6 +39,7 @@ percepcion-limones/
 │   ├── entrenar.py, evaluar.py     entrenamiento (3 semillas) y evaluación sobre la prueba
 │   ├── perfilar_entrenamiento.py   sección 5.5: carga de lotes vs cómputo
 │   ├── registrar_modelo.py         secciones 8.2 y 8.3: tags y Model Registry de MLflow
+│   ├── resumen_mlflow.py           secciones 8.2 y 8.3: comparación de corridas en texto
 │   └── huella.py                   sección 9.2: energía y CO2
 ├── modelo/                         modelo_info.json, preprocesamiento.py (el .pt va en la Release modelo-v1)
 ├── pipeline/                       sección 7: pipeline batch en Spark (Docker)
@@ -46,7 +47,7 @@ percepcion-limones/
 ├── pruebas/                        evidencias de 8.1: latencia (mediana y p95) y fotos nuevas
 ├── resultados_spark/               resultados reales de Spark (PC, 16-nov)
 ├── resultados_servicio/            resultados reales del servicio (tamaños, curl, latencia)
-├── resultados_mlflow/              resumen del registro del modelo (PENDIENTE)
+├── resultados_mlflow/              registro del modelo y comparación de corridas (30-nov)
 ├── resultados_perfil/              perfil del entrenamiento (PENDIENTE)
 ├── docs/resultados_para_informe.md todas las cifras reales y cómo interpretarlas
 ├── docs/pendientes.md              lo que falta, con los comandos exactos
@@ -116,6 +117,44 @@ python -m src.evaluar  --fotos D:\Proyectos\percepcion-limones\dataset_limon_sut
 | CPU vs GPU | 04-nov en la PC (CPU, 204 fotos) F1 0.909 ± 0.025 vs Colab 21-oct (GPU) 0.879 ± 0.058, con la misma semilla | dentro de la variación entre semillas |
 | Pocas fotos de prueba | 35 fotos; intervalo de Wilson del recall Maduro (semilla 42): 13/14 = 0.929 [0.69, 0.99] | las diferencias menores a ~3 puntos no son concluyentes |
 
+## MLflow: comparación de corridas y registro del modelo (secciones 8.2 y 8.3)
+
+Datos sacados del `mlflow.db` de la corrida final (Colab, 16-nov) con `src/registrar_modelo.py` y
+`src/resumen_mlflow.py` (30-nov). Detalle completo, incluido el F1 de validación época por época:
+`resultados_mlflow/resumen_mlflow.md` y `resultados_mlflow/registro_modelo.txt`.
+
+**Comparación de corridas (experimento `limon_madurez`, 30 épocas, lr 1e-4, lote 16):**
+
+| Corrida | Entrada | Semilla | Mejor F1 val (época) | Exactitud | F1 macro | Recall Maduro | Precisión Maduro | FP Maduro |
+|---|---|---|---|---|---|---|---|---|
+| resnet18_corregida_s42 | corregida | 42 | 1.000 (6) | 0.886 | 0.857 | 0.929 | 0.929 | 0.048 |
+| resnet18_corregida_s7 | corregida | 7 | 0.921 (5) | 0.886 | 0.857 | 1.000 | 1.000 | 0.000 |
+| resnet18_corregida_s123 | corregida | 123 | 1.000 (5) | 0.914 | 0.896 | 1.000 | 1.000 | 0.000 |
+| resnet18_cruda_s42 | sin corrección | 42 | 1.000 (6) | 0.857 | 0.828 | 0.929 | 0.929 | 0.048 |
+| resnet18_clahe_s42 | corregida + CLAHE | 42 | 0.964 (6) | 0.886 | 0.857 | 1.000 | 1.000 | 0.000 |
+
+Métricas de prueba (35 fotos). Tags: integrante Franco Marquez, commit del notebook `44b7ddf`, entorno Google Colab GPU Tesla T4.
+
+**Por qué esta configuración final:**
+- Entrada "corregida": con la semilla 42 da el mismo F1 que CLAHE (0.857) y más que sin corrección (0.828), con un paso
+  menos de preprocesamiento que CLAHE. Con 35 fotos de prueba la diferencia es de ~1 foto.
+- Modelo desplegado: semilla 42, la época con mejor F1 de validación (época 6). En las 5 corridas el mejor F1 de
+  validación aparece entre las épocas 5 y 6 y después baja y se estabiliza (~0.87-0.92); por eso se guarda la mejor
+  época y no la última. La validación tiene solo 34 fotos, así que un F1 de validación de 1.000 no garantiza lo mismo
+  en prueba.
+
+**Modelo registrado (Model Registry):**
+
+| Campo | Valor |
+|---|---|
+| Nombre | `limon-madurez` |
+| Versión | 1 |
+| Estado (alias) | **`candidato`** |
+| SHA-256 | `8eec3d12ef05ec3286157fe2f8174f82b3b2d4ca237348b3576658e77dbf62ef` |
+| Criterio de promoción a `produccion` | cumplir las 7 metas **y** latencia p95 < 150 ms en el contenedor |
+| Por qué no se promueve | F1 Pintón 0.743 ± 0.049 (meta ≥ 0.75) y latencia p95 315.2 ms (meta < 150 ms); metas 6/7 |
+| Cómo sabe el servicio qué versión usa | el backend devuelve el `sha256` en `/health` y en cada `/predict`, y cada fila de PostgreSQL lo guarda; es el mismo tag de la versión 1 |
+
 ## Estado
 
 | Parte | Sección | Estado |
@@ -124,7 +163,7 @@ python -m src.evaluar  --fotos D:\Proyectos\percepcion-limones\dataset_limon_sut
 | Escalamiento del entrenamiento | 5.5 | Código listo (`src/perfilar_entrenamiento.py`); falta correrlo |
 | Pipeline de Spark en Docker | 7 | Hecho en la PC el 16-nov |
 | Servicio (web + API + PostgreSQL) | 8.1 | Funcionando en la PC; latencia mediana 272.1 ms / p95 315.2 ms (meta 150 ms: no cumple; el modelo tarda 31.9 ms). Faltan fotos nuevas y capturas |
-| MLflow: comparación y registro | 8.2, 8.3 | Código listo y probado con el `mlflow.db` real (`src/registrar_modelo.py`); falta correrlo en la PC |
+| MLflow: comparación y registro | 8.2, 8.3 | Hecho el 30-nov: `limon-madurez` v1, alias `candidato` (ver arriba y `resultados_mlflow/`) |
 | Reproducibilidad | 8.4, 11 | Este README; falta probarlo desde un clon limpio en la PC |
 | Huella computacional | 9.2 | ≈ 12.0 g de CO2 con tiempos reales (`src/huella.py --api-min 5.04`); falta verificar los TDP |
 
