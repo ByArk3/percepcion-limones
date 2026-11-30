@@ -1,4 +1,4 @@
-# Pendientes · Grupo 3 (actualizado 18-nov-2026)
+# Pendientes · Grupo 3 (actualizado 30-nov-2026)
 
 Lo que **ya está hecho** y probado: entrenamiento final (Colab, 16-nov), modelo en `modelo/` y Release `modelo-v1`,
 pipeline de Spark con resultados reales (`resultados_spark/`), servicio web + API + PostgreSQL funcionando en la PC,
@@ -9,15 +9,18 @@ Al terminar cada bloque: `git add <carpeta>`, `git commit -m "..."` y `git push`
 
 ---
 
-## A. Decisiones del equipo (antes de lo demás)
+## A. Decisiones del equipo: RESUELTAS (30-nov)
 
-1. **¿Se limpia el dataset y se reentrena?** (fotos de iPhone de Leoncio, `FRANCO` → `R14P`, duplicados, revisar
-   `p_A26_640` y `m_A26_636`). Si **sí**: hay que volver a correr el notebook en Colab y TODO lo de abajo cambia.
-   Si **no**: la corrida del 16-nov queda como final y la limpieza pendiente se declara como limitación (sección 9).
-2. **Si la corrida del 16-nov es la final:** escribir `H1_UMBRAL_FINAL = 0.949` en la celda 2.2 del notebook
-   (no hace falta volver a correrlo; se declara en 5.4) y decirlo en el informe.
-3. **H2:** ¿"variación < 15 %" es en valor absoluto? Hoy está así y da −28.3 % → no cumple
-   (de 500 a 1,000 fotos la variación es +5.6 %). Decidir y explicarlo en el informe sin cambiar los números.
+**Decisiones del equipo (30-nov-2026):**
+1. La corrida del 16-nov (Colab, GPU T4) es la **corrida final**. No se limpia el dataset ni se reentrena; la limpieza
+   pendiente (fotos de iPhone de Leoncio, `FRANCO` → `R14P`, `p_LEONCIO_403`/`m_LEONCIO_403`, `p_A26_640`, `m_A26_636`)
+   se declara como limitación.
+2. `H1_UMBRAL_FINAL = 0.949` fijado en la celda 2.2 de los notebooks (`1 − (1 − 0.897)/2`, con el SVM espectral de la
+   corrida final). Con ese umbral, la ResNet18 (F1 0.870) **no cumple H1**. El notebook ejecutado del 16-nov no se
+   tocó (muestra "PROVISIONAL" porque así corrió; el valor es el mismo).
+3. **H2 se evalúa con el valor absoluto** (|variación| < 15 %), como estaba definido antes de medir: −28.3 % →
+   **no cumple**. Se reporta así, explicando la causa (costo fijo con 100 fotos) y que de 500 a 1,000 fotos la
+   variación es +5.6 %. No se cambia el criterio después de ver el resultado.
 
 ## B. En la PC (servicio levantado con `docker compose up -d`)
 

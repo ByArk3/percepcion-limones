@@ -49,12 +49,24 @@ Reglas que salen de esto:
 - **Modelo desplegado:** semilla 42, SHA-256 `8eec3d12ef05ec3286157fe2f8174f82b3b2d4ca237348b3576658e77dbf62ef`,
   en `modelo/` + Release `modelo-v1`.
 - **Tarea A (Spark): hecha** en la PC el 16-nov (i7-4770, 4 físicos / 8 lógicos). Resultados en `resultados_spark/`.
-  H2 da −28.3 % (100 → 1,000 fotos) con |variación|: decisión del equipo pendiente.
+  H2 da −28.3 % (100 → 1,000 fotos) con |variación| → no cumple (decisión del 30-nov, ver abajo).
 - **Tarea C:** el servicio quedó como 3 contenedores con `docker-compose.yml`: `servicio/frontend` (nginx + web),
   `servicio/backend/app/main.py` (FastAPI; antes se pensó en `servicio/app/main.py`) y PostgreSQL. Funciona en la PC.
 - **Tareas B, D, E y F:** código listo en `src/` (`perfilar_entrenamiento.py`, `registrar_modelo.py`, `huella.py`,
   `entrenar.py`, `evaluar.py`), `requirements.txt` y `data/README.md`.
 - Cifras reales y su interpretación: `docs/resultados_para_informe.md`. Lo que falta y cómo: `docs/pendientes.md`.
+
+**Decisiones del equipo (30-nov-2026):**
+1. La corrida del 16-nov (Colab, GPU T4) es la **corrida final**. No se limpia el dataset ni se reentrena; la limpieza
+   pendiente (fotos de iPhone de Leoncio, `FRANCO` → `R14P`, `p_LEONCIO_403`/`m_LEONCIO_403`, `p_A26_640`, `m_A26_636`)
+   se declara como limitación.
+2. `H1_UMBRAL_FINAL = 0.949` fijado en la celda 2.2 de los notebooks (`1 − (1 − 0.897)/2`, con el SVM espectral de la
+   corrida final). Con ese umbral, la ResNet18 (F1 0.870) **no cumple H1**. El notebook ejecutado del 16-nov no se
+   tocó (muestra "PROVISIONAL" porque así corrió; el valor es el mismo).
+3. **H2 se evalúa con el valor absoluto** (|variación| < 15 %), como estaba definido antes de medir: −28.3 % →
+   **no cumple**. Se reporta así, explicando la causa (costo fijo con 100 fotos) y que de 500 a 1,000 fotos la
+   variación es +5.6 %. No se cambia el criterio después de ver el resultado.
+
 
 ---
 

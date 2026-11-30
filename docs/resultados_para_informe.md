@@ -51,7 +51,7 @@
 - Por clase: F1 Verde 0.892 ± 0.036, F1 Pintón 0.743 ± 0.049, F1 Maduro 0.976 ± 0.041.
 - **Metas: 6 de 7.** Falla **F1 Pintón** (0.743 < 0.75).
 - Baseline HOG+LBP+color+SVM: F1 0.703. **Mejor clásico (SVM espectral): F1 0.897**, más alto que la ResNet18.
-  Umbral provisional H1 = 1 − (1 − 0.897)/2 = 0.949 → **H1 no se cumple**.
+  Umbral H1 = 1 − (1 − 0.897)/2 = 0.949, **fijado como `H1_UMBRAL_FINAL`** (corrida final del 16-nov) → **H1 no se cumple**.
 - Wilson recall Maduro: semilla 42 13/14 = 0.929 [0.69, 0.99]; semillas 7 y 123 14/14 = 1.000 [0.78, 1.00].
 - Por celular (prueba): A26 tiene 21 de 35 fotos; los demás 2 a 8 → no concluyente.
 - Comparación de entradas (semilla 42): sin corrección F1 0.828; con corrección 0.857; corrección + CLAHE 0.857.
@@ -154,9 +154,9 @@ Cómo leerlo:
 - La variación es **negativa**: con más fotos, cada foto sale **más barata**. Con 100 fotos el costo fijo
   (8 cargas del modelo de ~2 s, arranque de tareas) pesa mucho; con 500 o más se reparte. **De 500 a 1,000 la
   variación es +5.6 %** (106.6 → 112.6 ms/foto), dentro del 15 %: desde 500 fotos el tiempo por foto es estable.
-- **DECISIÓN PENDIENTE DEL EQUIPO:** el CLAUDE.md dice "variación < 15 %" sin aclarar si es en valor absoluto.
-  Con valor absoluto no cumple (−28.3 %); si solo se penaliza que el tiempo por foto **suba**, cumpliría.
-  No cambiar el criterio sin acordarlo; en el informe explicar la causa (costo fijo) y el dato de 500 → 1,000.
+- **Decisión del equipo (30-nov):** se evalúa con valor absoluto, como estaba definido antes de medir → **no cumple**.
+  En el informe: explicar la causa (costo fijo con 100 fotos) y el dato de 500 → 1,000 (+5.6 %); no cambiar el criterio
+  después de ver el resultado.
 - No se midió 5,000 fotos (opción `-Con5000`). La plantilla sugiere 5,000 y 10,000: **PENDIENTE** si se quiere.
 
 ### 4.7 Punto de cruce (7.4)
