@@ -9,18 +9,57 @@ Se prueba con num_workers = 0 y 2.
 Conclusión automática: si la carga de lotes es más de la mitad del tiempo, el entrenamiento está limitado por E/S
 (preparación de datos); si no, por cómputo. Las cifras de escalamiento al final son ESTIMACIONES a partir de lo medido.
 
+Con GPU también mide la utilización media de la GPU y la memoria usada (nvidia-smi), como pide la opción 2.
+
 Uso (Colab con GPU o PC con CPU):
   python -m src.perfilar_entrenamiento --fotos /ruta/etiquetado_final_agregarfotos --salida resultados_perfil
 """
 import argparse
 import os
 import platform
+import shutil
+import subprocess
+import threading
 import time
 
 import numpy as np
 import pandas as pd
 
 from src.comun import CLASES, LOTE, LR, fijar_semilla
+
+
+class MuestreoGPU:
+    """Mide la utilización de la GPU (%) y la memoria usada (MB) con nvidia-smi cada 0.2 s mientras corre la época."""
+
+    def __init__(self):
+        self.activo = shutil.which("nvidia-smi") is not None
+        self.util, self.mem, self._seguir, self._hilo = [], [], False, None
+
+    def _bucle(self):
+        while self._seguir:
+            try:
+                out = subprocess.run(["nvidia-smi", "--query-gpu=utilization.gpu,memory.used",
+                                      "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=2).stdout
+                u, m = out.strip().splitlines()[0].split(",")
+                self.util.append(float(u)); self.mem.append(float(m))
+            except Exception:
+                pass
+            time.sleep(0.2)
+
+    def iniciar(self):
+        self.util, self.mem = [], []
+        if self.activo:
+            self._seguir = True
+            self._hilo = threading.Thread(target=self._bucle, daemon=True)
+            self._hilo.start()
+
+    def detener(self):
+        if self.activo and self._hilo:
+            self._seguir = False
+            self._hilo.join()
+        u = sum(self.util) / len(self.util) if self.util else None
+        m = max(self.mem) if self.mem else None
+        return u, m
 
 
 def sincronizar(device):
@@ -48,8 +87,11 @@ def perfilar(IMG, TR, y, device, num_workers, epocas, seed=42):
                                      generator=torch.Generator().manual_seed(seed),
                                      persistent_workers=num_workers > 0)
     filas = []
+    gpu = MuestreoGPU() if device == "cuda" else None
     for ep in range(epocas):
         net.train()
+        if gpu:
+            gpu.iniciar()
         t_carga = t_comp = 0.0
         n = 0
         if proc:
@@ -68,15 +110,17 @@ def perfilar(IMG, TR, y, device, num_workers, epocas, seed=42):
             t_comp += t0 - t1
             n += len(xb)
         total = time.perf_counter() - t_ep
+        gpu_pct, gpu_mem = gpu.detener() if gpu else (None, None)
         cpu = None
         if proc:
             cpu = proc.cpu_percent(None) + sum(h.cpu_percent(None) for h in proc.children(recursive=True))
         filas.append(dict(num_workers=num_workers, epoca=ep + 1, fotos=n, tiempo_epoca_s=total, carga_lotes_s=t_carga,
                           computo_s=t_comp, pct_carga=100 * t_carga / total, fotos_por_s=n / total,
-                          cpu_pct=cpu, nucleos=os.cpu_count()))
+                          cpu_pct=cpu, gpu_pct=gpu_pct, gpu_mem_mb=gpu_mem, nucleos=os.cpu_count()))
         print(f"   num_workers={num_workers} época {ep + 1}: {total:.2f} s | carga {t_carga:.2f} s "
               f"({100 * t_carga / total:.1f} %) | cómputo {t_comp:.2f} s | {n / total:.1f} fotos/s"
-              + (f" | CPU {cpu:.0f} %" if cpu is not None else ""))
+              + (f" | CPU {cpu:.0f} %" if cpu is not None else "")
+              + (f" | GPU {gpu_pct:.0f} % ({gpu_mem:.0f} MB)" if gpu_pct is not None else ""))
     return filas
 
 
@@ -119,13 +163,18 @@ def main():
     t.round(3).to_csv(os.path.join(a.salida, "perfil_entrenamiento.csv"), index=False)
     # la primera época incluye el arranque (pesos, procesos de carga): se resume con las demás si hay
     res = t[t.epoca > 1] if (t.epoca > 1).any() else t
-    res = res.groupby("num_workers")[["tiempo_epoca_s", "carga_lotes_s", "computo_s", "pct_carga", "fotos_por_s", "cpu_pct"]].mean()
+    cols = ["tiempo_epoca_s", "carga_lotes_s", "computo_s", "pct_carga", "fotos_por_s", "cpu_pct", "gpu_pct", "gpu_mem_mb"]
+    res = res.groupby("num_workers")[[c for c in cols if res[c].notna().any()]].mean()
     lineas += ["", "Promedio por época (sin la primera si hay más de una):", res.round(2).to_string(), ""]
     w_mejor = res.tiempo_epoca_s.idxmin()
     pct = res.loc[w_mejor, "pct_carga"]
     limite = "E/S (preparación de lotes)" if pct > 50 else "CÓMPUTO (forward + backward)"
     lineas.append(f"Conclusión: con num_workers={w_mejor} la carga de lotes es el {pct:.1f} % del tiempo de la época -> "
                   f"el entrenamiento está limitado por {limite}.")
+    if "gpu_pct" in res.columns:
+        lineas.append(f"Utilización media de la GPU durante la época: {res.loc[w_mejor, 'gpu_pct']:.0f} % "
+                      f"(memoria máxima {res.loc[w_mejor, 'gpu_mem_mb']:.0f} MB). Una GPU poco usada mientras la carga de lotes "
+                      "pesa mucho también indica cuello de botella de E/S.")
     t_ep = res.loc[w_mejor, "tiempo_epoca_s"]
     lineas += ["",
                "Paralelismo que correspondería: de DATOS (DistributedDataParallel), no de modelo: la ResNet18 (11.2 M parámetros)",

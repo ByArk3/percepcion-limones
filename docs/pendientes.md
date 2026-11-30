@@ -14,16 +14,11 @@ Registro, comparación de corridas y capturas en `resultados_mlflow/` y `pruebas
 
 ### 2. Escalamiento del entrenamiento (sección 5.5, opción 2 de la plantilla) · Colab
 
-En una celda nueva al final del notebook ya ejecutado (las fotos quedan en `/content/dataset`):
-
-```python
-!git clone https://github.com/ByArk3/percepcion-limones.git /content/repo
-%cd /content/repo
-!python -m src.perfilar_entrenamiento --fotos /content/dataset --salida /content/resultados_perfil --epocas 3
-```
-
-Descargar `/content/resultados_perfil/perfil_entrenamiento.txt` y `.csv`, guardarlos en `resultados_perfil/` del
-repositorio y subirlos. (También se puede correr en la PC con CPU; declarar dónde se corrió.)
+Abrir `notebooks/Perfil_entrenamiento_Colab.ipynb` en Colab (Archivo > Subir notebook, o desde GitHub), elegir
+**Entorno de ejecución > Cambiar tipo > GPU T4** y luego **Ejecutar todas**. El notebook clona el repositorio, baja las
+fotos del Drive (pide permiso a la cuenta de Google), corre 3 épocas con `num_workers` 0 y 2 y descarga
+`resultados_perfil.zip`. Guardar su contenido en `resultados_perfil/` del repositorio y subirlo (o pegar la salida de la
+última celda en el chat).
 
 ### 3. Informe final (equipo)
 
