@@ -2,7 +2,7 @@
 
 Documento único con toda la información del proyecto: qué es, cómo está construido, qué se midió, dónde está cada
 cosa y qué falta. Todas las cifras salen de ejecuciones reales (Colab 16-nov-2026 y PC de Franco 16-nov-2026).
-Lo que no se ha medido figura como **PENDIENTE**. Actualizado: 28-nov-2026.
+Lo que no se ha medido figura como **PENDIENTE**. Actualizado: 30-nov-2026.
 
 Índice:
 1. [Datos generales](#1-datos-generales)
@@ -165,7 +165,7 @@ Con 35 fotos de prueba, 1 foto equivale a 2.9 puntos de exactitud.
 
 ### 6.4 Hipótesis H1: no se cumple
 
-Umbral provisional = 1 − (1 − 0.897)/2 = **0.949**. ResNet18: F1 macro 0.870, recall Maduro 0.976 → **H1 no se cumple**.
+Umbral final = 1 − (1 − 0.897)/2 = **0.949**, fijado como `H1_UMBRAL_FINAL` en la celda 2.2 (decisión del 30-nov). ResNet18: F1 macro 0.870, recall Maduro 0.976 → **H1 no se cumple**.
 El mejor clásico (SVM espectral, F1 0.897) supera a la ResNet18; con 35 fotos de prueba la diferencia es de 1 o 2 fotos.
 Mejora de la ResNet18 sobre el baseline HOG: +16.7 puntos de F1 macro.
 
@@ -245,9 +245,9 @@ Particiones (cada configuración medida 2 veces, alternadas; se toma la menor):
 | 500 | 53.310 | 106.6 | −32.1 % |
 | 1000 | 112.586 | 112.6 | −28.3 % |
 
-**H2: −28.3 % → no cumple** con |variación| < 15 %. La variación es negativa: con 100 fotos pesa el costo fijo
-(8 cargas del modelo, arranque de tareas). De 500 a 1,000 la variación es +5.6 %. Si el criterio solo penaliza que el
-tiempo por foto suba, cumpliría: **decisión pendiente del equipo**.
+**H2: −28.3 % → no cumple** con |variación| < 15 % (valor absoluto, decisión del 30-nov: el criterio se mantiene como
+estaba definido antes de medir). La variación es negativa: con 100 fotos pesa el costo fijo (8 cargas del modelo,
+arranque de tareas). De 500 a 1,000 la variación es +5.6 %: desde 500 fotos el tiempo por foto es estable.
 
 ### 7.5 Punto de cruce
 
@@ -497,6 +497,7 @@ La PC no tiene GPU NVIDIA: el entrenamiento se hizo en Colab y la inferencia (Sp
 | 16-nov | Corrida final de entrenamiento en Colab (GPU T4). Se suben `modelo_info.json`, `preprocesamiento.py` y el notebook con salidas; Release `modelo-v1` con el `.pt`. Se descarga el dataset del Drive a la PC (236 fotos). Imagen `limon-spark:1.0` construida y `correr_todo.ps1` ejecutado en la PC: resultados de Spark subidos. Se crea el servicio (frontend + backend + PostgreSQL) y se levanta en la PC |
 | 18-nov | `src/` completo (entrenar, evaluar, perfil, registro MLflow, huella), `requirements.txt` exacto, `data/README.md`, README de reproducibilidad, `docs/pendientes.md` |
 | 28-nov | Este documento |
+| 30-nov | Decisiones: corrida final = 16-nov, `H1_UMBRAL_FINAL = 0.949` en los notebooks, H2 con valor absoluto |
 
 ## 17. Limitaciones y problemas conocidos
 
@@ -510,6 +511,8 @@ La PC no tiene GPU NVIDIA: el entrenamiento se hizo en Colab y la inferencia (Sp
 - **Comparación secuencial vs Spark** con distinto tamaño de lote (1 vs 16); explicado arriba y con opción para repetirla.
 - **Huella:** estimación de orden de magnitud (TDP como tope, sin el resto de la PC; región de Colab desconocida).
 - **El clásico supera a la ResNet18** en F1 macro (0.897 vs 0.870): H1 no se cumple.
+- **H2 no se cumple** (−28.3 % de 100 a 1,000 fotos, por el costo fijo con lotes chicos).
+- **Dataset sin la limpieza final:** se decidió no reentrenar; la corrida del 16-nov es la final.
 
 ## 18. Pendientes
 
@@ -517,9 +520,7 @@ Detalle y comandos en `docs/pendientes.md`.
 
 | Quién | Qué | Sección |
 |---|---|---|
-| Equipo | Decidir si se limpia el dataset y se reentrena, o la corrida del 16-nov es la final | — |
-| Equipo | Si es la final: `H1_UMBRAL_FINAL = 0.949` en la celda 2.2 | 3.4 / 5.4 |
-| Equipo | Decidir cómo se evalúa H2 (valor absoluto o no) | 3.4 / 7.4 |
+| Equipo | ~~Decisiones~~ RESUELTAS el 30-nov: corrida final = 16-nov; `H1_UMBRAL_FINAL = 0.949`; H2 con valor absoluto (no cumple) | 3.4 / 5.4 / 7.4 |
 | PC | Tamaño de imágenes, `curl`, latencia con 200 llamadas | 8.1 |
 | Equipo + PC | 6 fotos nuevas (2 por clase) y `prueba_fotos_nuevas.py` | 8.1 |
 | PC | Capturas de la web | 8.1 |
