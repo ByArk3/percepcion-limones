@@ -67,6 +67,9 @@ Reglas que salen de esto:
    **no cumple**. Se reporta así, explicando la causa (costo fijo con 100 fotos) y que de 500 a 1,000 fotos la
    variación es +5.6 %. No se cambia el criterio después de ver el resultado.
 
+4. **No hay video.** El funcionamiento del sistema (Spark, página web y MLflow) se muestra **en vivo en la exposición**.
+   Las capturas de `pruebas/capturas/` quedan como respaldo por si algo falla durante la demostración.
+
 **Servicio medido en la PC (30-nov):** latencia final mediana 272.1 ms, p95 315.2 ms (meta 150 ms: no cumple). El modelo
 tarda 31.9 ms; decodificar + preprocesar la foto original ~229 ms. Dos optimizaciones medidas del guardado en PostgreSQL
 (conexión reutilizada y `synchronous_commit off`): 457.6 → 272.1 ms. Modelo registrado saldría `candidato`.
@@ -80,7 +83,7 @@ tarda 31.9 ms; decodificar + preprocesar la foto original ~229 ms. Dos optimizac
 - **Grupo 3:** Franco Márquez (coordina, trabaja en esta PC), Joel "Ark", Guinno, Leoncio.
 - **Problema:** clasificar la madurez del **limón sutil** (*Citrus aurantifolia*) en **verde, pintón y maduro** a partir de una foto. Solo limón sutil (otras especies fuera de alcance). El sistema **no** detecta defectos.
 - **Regla de clases (NTP 011.006 + criterio del equipo):** % de superficie amarilla < 10 % = verde, 10–30 % = pintón, > 30 % = maduro.
-- **Entregas:** el parcial (secciones 1–6) ya se entregó (informe 19/20). Falta la **entrega final (semana 14)**: secciones 7–12 + todo lo anterior corregido, repositorio, video y exposición.
+- **Entregas:** el parcial (secciones 1–6) ya se entregó (informe 19/20). Falta la **entrega final (semana 14)**: secciones 7–12 + todo lo anterior corregido, repositorio y exposición (sin video: demostración en vivo).
 - **Plantilla oficial:** `docs/ESTRUCTURA_DEL_PROYECTO_PERCEPCION_COMPUTACIONAL.docx` (léela antes de cada sección).
 
 ## 2. Reglas de trabajo (obligatorias)
@@ -289,7 +292,7 @@ percepcion-limones/
 
 - Tomar fotos nuevas: mínimo 50 por clase por integrante, con su propio celular (Franco y Guinno: pintón y maduro; Leoncio: todo con su A56).
 - Limpiar Drive: mover las 16 fotos de iPhone de Leoncio a `descartadas_leoncio`, borrar `v_RN10_001`–`008` (duplicados), correr el Colab de fotos para pasar `FRANCO` → `R14P`, decidir `p_A26_640` y revisar `m_A26_636` (maduro con 17 % de amarillo).
-- Redactar el informe final (secciones 9 y 10, bitácora y declaración de uso de IA), grabar el video (5–8 min, sistema funcionando) y preparar la exposición (los 4 deben dominar todo).
+- Redactar el informe final (secciones 9 y 10, bitácora y declaración de uso de IA), preparar la exposición con la demostración en vivo del sistema (no hay video) (los 4 deben dominar todo).
 
 ## 9. No hacer
 
@@ -300,7 +303,7 @@ percepcion-limones/
 - No subir datos ni pesos al repositorio.
 - No modificar el informe Word sin aprobación.
 
-## 10. Checklist de evidencias para el informe y el video
+## 10. Checklist de evidencias para el informe y la exposición
 
 | Evidencia | Sección |
 |---|---|
