@@ -16,7 +16,12 @@ def conectar(intentos=30):
     """La base puede tardar unos segundos en aceptar conexiones al levantar todo con docker compose."""
     for i in range(intentos):
         try:
-            return psycopg.connect(URL_DB, autocommit=True)
+            con = psycopg.connect(URL_DB, autocommit=True)
+            # No esperar a que cada guardado quede escrito en disco (fsync): en Docker Desktop medimos 42.4 ms con
+            # espera y 0.4 ms sin ella. La base no se corrompe; ante un apagón solo se perderían las predicciones
+            # del último instante (menos de 1 s), aceptable para un historial. Solo afecta a esta conexión.
+            con.execute("SET synchronous_commit TO off")
+            return con
         except psycopg.OperationalError:
             if i == intentos - 1:
                 raise
