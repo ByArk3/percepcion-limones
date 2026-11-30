@@ -1,0 +1,11 @@
+Fecha: 2026-11-30 03:49:23
+URL: http://backend:8000/predict | llamadas medidas: 200 (+5 de calentamiento) | fotos distintas: 200
+Modelo: modelo-v1 | sha256 8eec3d12ef05ec3286157fe2f8174f82b3b2d4ca237348b3576658e77dbf62ef
+Cliente: Python 3.11.18 | os.cpu_count() = 8
+Fotos rechazadas por la API (no se cuentan): 0
+
+Ida y vuelta (ms): mediana 457.6 | p95 542.9 | min 227.6 | max 646.7
+Backend (ms)     : mediana 290.5 | p95 396.9 | min 182.8 | max 448.7
+
+Meta (lógica acordada 9): mediana < 150 ms -> NO CUMPLE (ida y vuelta)
+Criterio de promoción (Tarea D): p95 < 150 ms -> NO CUMPLE
