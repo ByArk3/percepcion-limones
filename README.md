@@ -133,7 +133,8 @@ Datos sacados del `mlflow.db` de la corrida final (Colab, 16-nov) con `src/regis
 | resnet18_cruda_s42 | sin corrección | 42 | 1.000 (6) | 0.857 | 0.828 | 0.929 | 0.929 | 0.048 |
 | resnet18_clahe_s42 | corregida + CLAHE | 42 | 0.964 (6) | 0.886 | 0.857 | 1.000 | 1.000 | 0.000 |
 
-Métricas de prueba (35 fotos). Tags: integrante Franco Marquez, commit del notebook `44b7ddf`, entorno Google Colab GPU Tesla T4.
+Capturas de la interfaz: `pruebas/capturas/mlflow_comparacion_grafico.png`, `mlflow_comparacion_metricas.png` y
+`mlflow_modelo_registrado.png`. Métricas de prueba (35 fotos). Tags: integrante Franco Marquez, commit del notebook `44b7ddf`, entorno Google Colab GPU Tesla T4.
 
 **Por qué esta configuración final:**
 - Entrada "corregida": con la semilla 42 da el mismo F1 que CLAHE (0.857) y más que sin corrección (0.828), con un paso

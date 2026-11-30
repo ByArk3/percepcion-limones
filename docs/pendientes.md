@@ -10,15 +10,7 @@ demostración en vivo en vez de video).
 
 ### 1. MLflow (secciones 8.2 y 8.3): HECHO el 30-nov
 
-Registro y comparación de corridas en `resultados_mlflow/` y en el README. Solo falta, si se quiere cumplir la plantilla
-al pie de la letra en 8.2 ("captura de la interfaz con varias ejecuciones comparadas"), una captura:
-
-```powershell
-docker run --rm -p 5000:5000 -v "D:\Proyectos\percepcion-limones\resultados_colab_16nov:/colab" limon-spark:1.0 mlflow ui --host 0.0.0.0 --port 5000 --backend-store-uri sqlite:////colab/mlflow.db
-```
-
-En http://localhost:5000: elegir **Model training** (arriba a la izquierda), entrar a `limon_madurez`, marcar las 5
-corridas `resnet18_*`, **Compare**, captura en `pruebas/capturas/`.
+Registro, comparación de corridas y capturas en `resultados_mlflow/` y `pruebas/capturas/`.
 
 ### 2. Escalamiento del entrenamiento (sección 5.5, opción 2 de la plantilla) · Colab
 
