@@ -351,8 +351,6 @@ SHA-256 del modelo; la foto no se guarda) y tabla `predicciones_spark`.
   reducida, o reentrenar con un preprocesamiento más liviano.
 - Los 2.8 ms del notebook no se comparan: GPU, por lotes y con las fotos ya preprocesadas.
 
-**PENDIENTE en la PC:** 6 fotos nuevas y capturas de la web.
-
 ## 9. MLflow: seguimiento y registro (secciones 8.2 y 8.3)
 
 `mlflow.db` de la corrida del 16-nov (experimento `limon_madurez`):
@@ -394,7 +392,7 @@ Cada corrida guarda por época `perdida_train`, `perdida_val`, `f1_train`, `f1_v
   - Pocas fotos de prueba (35): diferencias menores a ~3 puntos no son concluyentes.
 - **Spark y API son deterministas:** misma foto → mismas probabilidades (diferencias menores a 1e-6).
 - Prueba desde un clon limpio en la nube: descarga el modelo de la Release (SHA-256 correcto), evalúa y el
-  `docker-compose` es válido. **PENDIENTE:** repetirla en la PC.
+  `docker-compose` es válido.
 
 ## 11. Huella computacional (sección 9.2)
 
@@ -474,7 +472,7 @@ percepcion-limones/
 │   └── README.md
 ├── pruebas/                        cliente.py, medir_latencia.py, prueba_fotos_nuevas.py, capturas/
 ├── resultados_spark/               logs, tablas, figuras, plan y consola reales (PC, 16-nov)
-└── resultados_servicio/            PENDIENTE (latencia, fotos nuevas)
+└── resultados_servicio/            tamaños, curl y 4 mediciones de latencia (PC, 30-nov)
 ```
 
 No se suben: fotos, `*.pt`, `mlflow.db`, `datos/` (lago y Parquet), `.env`, `*.docx`, `*.zip`.
@@ -549,20 +547,17 @@ La PC no tiene GPU NVIDIA: el entrenamiento se hizo en Colab y la inferencia (Sp
 
 ## 18. Pendientes
 
-Detalle y comandos en `docs/pendientes.md`.
+Solo lo que pide la plantilla. Comandos en `docs/pendientes.md`.
 
-| Quién | Qué | Sección |
+| Qué | Sección | Dónde |
 |---|---|---|
-| Equipo | ~~Decisiones~~ RESUELTAS el 30-nov: corrida final = 16-nov; `H1_UMBRAL_FINAL = 0.949`; H2 con valor absoluto (no cumple) | 3.4 / 5.4 / 7.4 |
-| PC | ~~Tamaño de imágenes, `curl`, latencia~~ HECHO el 30-nov (272.1 ms tras 2 optimizaciones) | 8.1 |
-| Equipo + PC | 6 fotos nuevas (2 por clase) y `prueba_fotos_nuevas.py` | 8.1 |
-| PC | Capturas de la web | 8.1 |
-| PC | `registrar_modelo.py` y capturas de MLflow | 8.2 / 8.3 |
-| PC | Prueba desde un clon limpio | 8.4 / 11.1 |
-| Colab | `perfilar_entrenamiento.py` | 5.5 |
-| Colab | Corrida con `SOLO_NUEVAS = True` (Tarea G) | 5 |
-| — | ~~Huella con el tiempo de la API~~ HECHO (≈ 12.0 g); falta verificar los TDP | 9.2 |
-| Equipo | Informe (secciones 1 a 12), bitácora, declaración de uso de IA y exposición con demostración en vivo (Spark, página web y MLflow); no hay video | todas |
+| Captura de MLflow comparando corridas y registro del modelo (`src/registrar_modelo.py`) | 8.2 / 8.3 | PC |
+| Perfil del entrenamiento (`src/perfilar_entrenamiento.py`) | 5.5 | Colab |
+| Redactar el informe (secciones 1 a 12) | todas | Equipo |
+| Fragmentos de código con explicación (job del pipeline, API y Dockerfile) | 11.2 | Equipo |
+| Video demo: se reemplaza por la demostración en vivo en la exposición (indicarlo en el informe) | 11.3 | Equipo |
+| Bitácora y declaración de uso de IA | 11.4 | Equipo |
+| Referencias APA 7 (mínimo 8, al menos 3 arbitradas u oficiales, incluir el dataset) | 12 | Equipo |
 
 ## 19. Índice de archivos de evidencia
 
@@ -582,7 +577,6 @@ Detalle y comandos en `docs/pendientes.md`.
 | Diagrama | `pipeline/README.md`, `README.md`, este documento | 7.2 |
 | Servicio: tamaños y `curl` | `resultados_servicio/evidencias_8_1.txt` | 8.1 |
 | Latencia (4 mediciones) | `resultados_servicio/latencia_resumen.txt`, `desglose/`, `optimizado/`, `sin_fsync/` | 8.1 |
-| Fotos nuevas | `resultados_servicio/fotos_nuevas.txt` (PENDIENTE) | 8.1 |
 | MLflow: registro | `resultados_mlflow/registro_modelo.txt` (PENDIENTE) | 8.2 / 8.3 |
 | Perfil del entrenamiento | `resultados_perfil/` (PENDIENTE) | 5.5 |
 | Huella | `src/huella.py`, `docs/resultados_para_informe.md` | 9.2 |
