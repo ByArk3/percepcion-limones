@@ -1,0 +1,32 @@
+Registro del modelo en MLflow · 2026-11-30 04:48:05
+mlflow.db: /colab/mlflow.db  (respaldo: mlflow_respaldo_20261130_044805.db)  | mlflow 3.18.0
+
+1. Corridas de entrenamiento en 'limon_madurez': 5
+   resnet18_corregida_s42     f1_macro=0.8571 recall_maduro=0.9286 duración=35.6 s
+   resnet18_corregida_s7      f1_macro=0.8571 recall_maduro=1.0000 duración=32.3 s
+   resnet18_corregida_s123    f1_macro=0.8963 recall_maduro=1.0000 duración=32.3 s
+   resnet18_cruda_s42         f1_macro=0.8280 recall_maduro=0.9286 duración=32.7 s
+   resnet18_clahe_s42         f1_macro=0.8571 recall_maduro=1.0000 duración=32.0 s
+   Tags agregados: integrante='Franco Marquez', commit_notebook=44b7ddf, entorno='Google Colab, GPU Tesla T4'
+
+2. Metas (de /colab/tablas/tabla_metas.csv): 6 de 7 cumplidas
+   Sí  Exactitud                    >= 0.85  0.895 ± 0.016
+   Sí  F1 macro                     >= 0.85  0.870 ± 0.023
+   Sí  Recall Maduro                >= 0.90  0.976 ± 0.041
+   Sí  Precisión Maduro             >= 0.90  0.976 ± 0.041
+   Sí  Falsos positivos de Maduro   <= 0.05  0.016 ± 0.027
+   Sí  F1 Verde                     >= 0.85  0.892 ± 0.036
+   NO  F1 Pintón                    >= 0.75  0.743 ± 0.049
+   Latencia en el contenedor: mediana 272.1 ms, p95 315.2 ms (meta p95 < 150 ms)
+   Decisión: alias 'candidato' porque: F1 Pintón 0.743 ± 0.049 (meta >= 0.75); latencia p95 315.2 ms (meta < 150 ms)
+
+3. Registrada la versión 1 de 'limon-madurez'.
+   Alias 'candidato' -> versión 1 | sha256 8eec3d12ef05ec32...
+   Fuente del modelo: file:///colab/mlruns_registro/22e3fb64212a4c8786985112c859445a/artifacts/modelo
+
+Cómo sabe el servicio qué versión usa: el backend carga modelo/ y devuelve su sha256 en /health y en
+cada /predict; cada fila de la tabla predicciones de PostgreSQL guarda ese sha256. Ese mismo sha256 es
+el tag de la versión 1 de 'limon-madurez' en el registro, así que cada predicción se puede
+rastrear hasta la versión registrada.
+
+Ver en la interfaz: mlflow ui --backend-store-uri sqlite:////colab/mlflow.db  y abrir http://127.0.0.1:5000
