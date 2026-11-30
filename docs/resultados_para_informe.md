@@ -276,7 +276,10 @@ Contenido real del `mlflow.db` (bajado del Drive, carpeta `modelo`):
   Con 35 fotos de prueba, 0.857 vs 0.828 es una diferencia de ~1 foto: no es concluyente.
 - **Registro (8.3), probado con este `mlflow.db`:** modelo `limon-madurez`, versión 1, tag `sha256 = 8eec3d12...`,
   alias **`candidato`**. Motivo: F1 Pintón 0.743 < 0.75 y latencia p95 315.2 ms > 150 ms. Criterio de promoción:
-  7 metas + p95 < 150 ms en el contenedor → `produccion`. **PENDIENTE:** correrlo en la PC (ver `docs/pendientes.md`, B4).
+  7 metas + p95 < 150 ms en el contenedor → `produccion`. **Hecho en la PC el 30-nov** (`resultados_mlflow/registro_modelo.txt`).
+- Mejor F1 de validación (época): s42 1.000 (6), s7 0.921 (5), s123 1.000 (5), cruda 1.000 (6), CLAHE 0.964 (6). El pico
+  aparece en las épocas 5-6 y luego baja y se estabiliza (~0.87-0.92): por eso se guarda la mejor época. Validación con
+  34 fotos: un 1.000 no garantiza lo mismo en prueba (`resultados_mlflow/resumen_mlflow.md`).
 - **Cómo sabe el servicio qué versión usa:** el backend carga `modelo/` y devuelve el `sha256` en `/health` y en cada
   `/predict`; cada fila de la tabla `predicciones` de PostgreSQL guarda ese `sha256`; el mismo valor es el tag de la
   versión 1 en el registro.
