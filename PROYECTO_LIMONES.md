@@ -554,7 +554,6 @@ Solo lo que pide la plantilla. Comandos en `docs/pendientes.md`.
 
 | Qué | Sección | Dónde |
 |---|---|---|
-| Captura de la interfaz de MLflow comparando corridas (los datos ya están en `resultados_mlflow/`) | 8.2 | PC |
 | Perfil del entrenamiento (`src/perfilar_entrenamiento.py`) | 5.5 | Colab |
 | Redactar el informe (secciones 1 a 12) | todas | Equipo |
 | Fragmentos de código con explicación (job del pipeline, API y Dockerfile) | 11.2 | Equipo |
@@ -581,6 +580,7 @@ Solo lo que pide la plantilla. Comandos en `docs/pendientes.md`.
 | Servicio: tamaños y `curl` | `resultados_servicio/evidencias_8_1.txt` | 8.1 |
 | Latencia (4 mediciones) | `resultados_servicio/latencia_resumen.txt`, `desglose/`, `optimizado/`, `sin_fsync/` | 8.1 |
 | MLflow: registro y comparación de corridas | `resultados_mlflow/registro_modelo.txt`, `resultados_mlflow/resumen_mlflow.md` | 8.2 / 8.3 |
+| Capturas de MLflow (comparación y modelo registrado) | `pruebas/capturas/mlflow_*.png` | 8.2 / 8.3 |
 | Perfil del entrenamiento | `resultados_perfil/` (PENDIENTE) | 5.5 |
 | Huella | `src/huella.py`, `docs/resultados_para_informe.md` | 9.2 |
 | Cifras e interpretación | `docs/resultados_para_informe.md` | todas |
