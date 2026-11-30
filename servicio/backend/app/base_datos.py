@@ -1,7 +1,9 @@
 """Acceso a PostgreSQL: crear tablas, guardar predicciones y cargar los lotes de Spark."""
 import glob
 import os
+import threading
 import time
+from contextlib import contextmanager
 
 import pandas as pd
 import psycopg
@@ -21,8 +23,30 @@ def conectar(intentos=30):
             time.sleep(1)
 
 
+_con = None
+_candado = threading.Lock()
+
+
+@contextmanager
+def conexion():
+    """Una sola conexión reutilizada por todo el servicio (abrir una nueva en cada llamada costaba
+    unos 140 ms por la autenticación). Si se cae, se vuelve a abrir en la siguiente llamada."""
+    global _con
+    with _candado:
+        if _con is None or _con.closed or _con.broken:
+            _con = conectar()
+        try:
+            yield _con
+        except psycopg.OperationalError:
+            try:
+                _con.close()
+            finally:
+                _con = None
+            raise
+
+
 def crear_tablas():
-    with conectar() as con:
+    with conexion() as con:
         con.execute(open(INIT_SQL, encoding="utf-8").read())
 
 
@@ -32,13 +56,13 @@ def guardar(filas):
         return
     cols = ["origen", "id_envio", "archivo", "md5", "clase", "prob_verde", "prob_pinton", "prob_maduro",
             "latencia_ms", "version_modelo", "sha256_modelo"]
-    with conectar() as con, con.cursor() as cur:
+    with conexion() as con, con.cursor() as cur:
         cur.executemany(f"INSERT INTO predicciones ({', '.join(cols)}) VALUES ({', '.join(['%s'] * len(cols))})",
                         [tuple(f[c] for c in cols) for f in filas])
 
 
 def historial(limite=50):
-    with conectar() as con, con.cursor() as cur:
+    with conexion() as con, con.cursor() as cur:
         cur.execute("""SELECT id, fecha, origen, id_envio, archivo, md5, clase, prob_verde, prob_pinton,
                               prob_maduro, latencia_ms, version_modelo, sha256_modelo
                        FROM predicciones ORDER BY id DESC LIMIT %s""", (limite,))
@@ -61,7 +85,7 @@ def sincronizar_spark(dir_parquet):
         df["prediccion"] = df["prediccion"].astype(str)
         filas = [(lote, r.path, r.celular, r.clase, r.md5, r.prediccion, r.prob_verde, r.prob_pinton, r.prob_maduro)
                  for r in df.itertuples(index=False)]
-        with conectar() as con, con.cursor() as cur:
+        with conexion() as con, con.cursor() as cur:
             cur.execute("DELETE FROM predicciones_spark WHERE lote = %s", (lote,))
             cur.executemany("""INSERT INTO predicciones_spark (lote, path, celular, clase_etiqueta, md5, prediccion,
                                prob_verde, prob_pinton, prob_maduro) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",
@@ -71,7 +95,7 @@ def sincronizar_spark(dir_parquet):
 
 
 def lotes_spark():
-    with conectar() as con, con.cursor() as cur:
+    with conexion() as con, con.cursor() as cur:
         cur.execute("""SELECT lote, celular, prediccion, count(*) FROM predicciones_spark
                        GROUP BY lote, celular, prediccion ORDER BY lote DESC, celular, prediccion""")
         detalle = [dict(lote=l, celular=c, prediccion=p, fotos=n) for l, c, p, n in cur.fetchall()]
