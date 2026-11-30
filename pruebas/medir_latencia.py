@@ -59,10 +59,11 @@ def main():
         except urllib.error.HTTPError as e:            # foto que no se puede leer: se anota y no se cuenta
             errores.append(f"{os.path.relpath(ruta, a.fotos)} (HTTP {e.code})")
             continue
-        filas.append((os.path.relpath(ruta, a.fotos), r["clase"], ms, r["latencia_ms"]))
+        filas.append((os.path.relpath(ruta, a.fotos), r["clase"], ms, r["latencia_ms"], r.get("tiempos_ms") or {}))
         if len(filas) % 50 == 0:
             print(f"  {len(filas)}/{a.llamadas} llamadas")
 
+    etapas = [k for k in ("decodificar", "preprocesar", "modelo", "guardar_bd", "total_servidor") if k in filas[0][4]]
     ida = [f[2] for f in filas]
     srv = [f[3] for f in filas]
     resumen = [
@@ -78,6 +79,15 @@ def main():
         f"min {min(ida):.1f} | max {max(ida):.1f}",
         f"Backend (ms)     : mediana {statistics.median(srv):.1f} | p95 {percentil(srv, 95):.1f} | "
         f"min {min(srv):.1f} | max {max(srv):.1f}",
+    ]
+    if etapas:
+        resumen += ["", "Desglose en el servidor (mediana / p95, ms):"]
+        for k in etapas:
+            v = [f[4][k] for f in filas]
+            resumen.append(f"  {k:15s}: {statistics.median(v):7.1f} / {percentil(v, 95):7.1f}")
+        resumen.append(f"  {'red + multipart':15s}: {statistics.median([f[2] - f[4]['total_servidor'] for f in filas]):7.1f} "
+                       "(mediana de ida y vuelta - total_servidor: subir la foto y leer el formulario)")
+    resumen += [
         "",
         f"Meta (lógica acordada 9): mediana < 150 ms -> "
         f"{'CUMPLE' if statistics.median(ida) < 150 else 'NO CUMPLE'} (ida y vuelta)",
@@ -86,9 +96,9 @@ def main():
     print("\n".join(resumen))
     os.makedirs(a.salida, exist_ok=True)
     with open(os.path.join(a.salida, "latencia.csv"), "w", encoding="utf-8") as f:
-        f.write("foto,clase,ms_ida_y_vuelta,ms_backend\n")
-        for ruta, clase, m1, m2 in filas:
-            f.write(f"{ruta},{clase},{m1:.2f},{m2:.2f}\n")
+        f.write("foto,clase,ms_ida_y_vuelta,ms_backend" + "".join(f",ms_{k}" for k in etapas) + "\n")
+        for ruta, clase, m1, m2, t in filas:
+            f.write(f"{ruta},{clase},{m1:.2f},{m2:.2f}" + "".join(f",{t[k]:.2f}" for k in etapas) + "\n")
     with open(os.path.join(a.salida, "latencia_resumen.txt"), "w", encoding="utf-8") as f:
         f.write("\n".join(resumen) + "\n")
     print(f"\nGuardado en {a.salida}/latencia.csv y latencia_resumen.txt")
