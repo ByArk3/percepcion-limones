@@ -1,0 +1,19 @@
+Fecha: 2026-11-30 04:12:54
+URL: http://backend:8000/predict | llamadas medidas: 200 (+5 de calentamiento) | fotos distintas: 200
+Modelo: modelo-v1 | sha256 8eec3d12ef05ec3286157fe2f8174f82b3b2d4ca237348b3576658e77dbf62ef
+Cliente: Python 3.11.18 | os.cpu_count() = 8
+Fotos rechazadas por la API (no se cuentan): 0
+
+Ida y vuelta (ms): mediana 272.1 | p95 315.2 | min 125.4 | max 387.3
+Backend (ms)     : mediana 259.5 | p95 298.8 | min 121.7 | max 378.2
+
+Desglose en el servidor (mediana / p95, ms):
+  decodificar    :   135.9 /   158.1
+  preprocesar    :    93.2 /   108.1
+  modelo         :    31.9 /    42.2
+  guardar_bd     :     3.0 /     8.7
+  total_servidor :   263.6 /   303.2
+  red + multipart:     6.5 (mediana de ida y vuelta - total_servidor: subir la foto y leer el formulario)
+
+Meta (lógica acordada 9): mediana < 150 ms -> NO CUMPLE (ida y vuelta)
+Criterio de promoción (Tarea D): p95 < 150 ms -> NO CUMPLE
