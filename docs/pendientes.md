@@ -39,7 +39,7 @@ docker compose run --rm `
   backend python /pruebas/prueba_fotos_nuevas.py --url http://backend:8000 --fotos /fotos_nuevas
 ```
 
-### B3. Capturas para el informe y el video (en `pruebas/capturas/`)
+### B3. Capturas para el informe y como respaldo de la demostración (en `pruebas/capturas/`)
 
 - http://localhost:8080 : resultado de una foto, de un zip, pestaña Historial y pestaña Lotes de Spark
   (botón "Cargar resultados de Spark").
@@ -129,5 +129,8 @@ Falta solo **verificar** en https://ark.intel.com que el TDP del i7-4770 es 84 W
 
 - Redactar el informe final (secciones 1 a 12). La base de cifras es `docs/resultados_para_informe.md`.
 - Bitácora y declaración de uso de IA (11.4).
-- Video de 5 a 8 minutos con el sistema funcionando: Spark (`correr_todo.ps1`), la página web, MLflow.
+- **No hay video:** el funcionamiento se muestra en vivo en la exposición. Preparar la demostración: servicio prendido
+  (`docker compose up -d`), página web en http://localhost:8080, Spark (el job tarda unos 6 min: lanzarlo al inicio
+  o mostrar los resultados ya generados en `resultados_spark/`; las mediciones completas tardan 25 min, no en vivo) y la
+  interfaz de MLflow (comando de B4). Tener las capturas de B3 como respaldo por si algo falla.
 - Exposición: los 4 deben dominar todo.

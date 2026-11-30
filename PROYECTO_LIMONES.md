@@ -36,7 +36,7 @@ Lo que no se ha medido figura como **PENDIENTE**. Actualizado: 30-nov-2026.
 | Grupo | 3: Franco Márquez (coordina), Joel "Ark", Guinno, Leoncio |
 | Repositorio | https://github.com/ByArk3/percepcion-limones |
 | Modelo publicado | Release `modelo-v1`: https://github.com/ByArk3/percepcion-limones/releases/tag/modelo-v1 |
-| Entregas | Parcial (secciones 1 a 6) entregado, nota 19/20. Final (semana 14): secciones 7 a 12, repositorio, video y exposición |
+| Entregas | Parcial (secciones 1 a 6) entregado, nota 19/20. Final (semana 14): secciones 7 a 12, repositorio y exposición (sin video: el sistema se muestra en vivo en la exposición) |
 | Plantilla | `ESTRUCTURA_DEL_PROYECTO_PERCEPCION_COMPUTACIONAL.docx` (pesos: sección 7 = 25 %, sección 8 = 25 %) |
 
 ## 2. El problema
@@ -562,7 +562,7 @@ Detalle y comandos en `docs/pendientes.md`.
 | Colab | `perfilar_entrenamiento.py` | 5.5 |
 | Colab | Corrida con `SOLO_NUEVAS = True` (Tarea G) | 5 |
 | — | ~~Huella con el tiempo de la API~~ HECHO (≈ 12.0 g); falta verificar los TDP | 9.2 |
-| Equipo | Informe (secciones 1 a 12), bitácora, declaración de uso de IA, video de 5 a 8 min, exposición | todas |
+| Equipo | Informe (secciones 1 a 12), bitácora, declaración de uso de IA y exposición con demostración en vivo (Spark, página web y MLflow); no hay video | todas |
 
 ## 19. Índice de archivos de evidencia
 
