@@ -83,13 +83,18 @@ def modelo():
 @app.post("/predict")
 async def predict(archivo: UploadFile = File(...)):
     s = estado["servicio"]
+    t0 = time.perf_counter()
     datos = await leer(archivo)
-    r = s.clasificar([datos])[0]
+    r = s.clasificar_una(datos)
     if r["clase"] == "error":
         raise HTTPException(422, "No se pudo leer la imagen.")
-    bd.guardar([fila_bd("foto", uuid.uuid4().hex[:12], archivo.filename or "foto", datos, r, s)])
+    t1 = time.perf_counter()
+    bd.guardar([fila_bd("foto", uuid.uuid4().hex[:12], archivo.filename or "foto", datos, r, s)])   # incluye MD5
+    t2 = time.perf_counter()
+    tiempos = {**r["tiempos_ms"], "guardar_bd": round(1000 * (t2 - t1), 2),
+               "total_servidor": round(1000 * (t2 - t0), 2)}
     return {"clase": r["clase"], "probabilidades": r["probabilidades"], "version_modelo": s.version,
-            "sha256": s.sha256, "latencia_ms": r["latencia_ms"]}
+            "sha256": s.sha256, "latencia_ms": r["latencia_ms"], "tiempos_ms": tiempos}
 
 
 @app.post("/predict_lote")
