@@ -4,8 +4,11 @@ Usa la misma clase Clasificador que el pipeline de Spark (pipeline/inferencia.py
 al construirla) y el mismo modelo/preprocesamiento.py. Así la API y Spark dan las mismas probabilidades.
 """
 import hashlib
+import io
 import os
 import time
+
+import numpy as np
 
 from app.inferencia import Clasificador
 
@@ -38,3 +41,26 @@ class Servicio:
                                    probabilidades={c: round(float(p), 6) for c, p in zip(self.clases, fila)},
                                    latencia_ms=round(ms, 2)))
         return salida
+
+    def clasificar_una(self, datos):
+        """Una foto, midiendo cada etapa (ms). Hace exactamente lo mismo que Clasificador.predecir([datos]):
+        mismas funciones, mismo orden, mismo modelo; solo agrega cronómetros."""
+        pre, tf, torch = self.clf.pre, self.clf.tf, self.clf.torch
+        t0 = time.perf_counter()
+        try:
+            bgr, _ = pre.cargar(io.BytesIO(datos))                       # decodificar JPEG + EXIF + reducir a 600 px
+        except Exception:
+            return dict(clase="error", probabilidades=None, latencia_ms=None, tiempos_ms=None)
+        t1 = time.perf_counter()
+        m = pre.segmentar(bgr)
+        im, _ = pre.recortar(pre.corregir(bgr, m), m)                     # segmentar + corregir + recortar 224x224
+        x = tf(np.ascontiguousarray(im[:, :, ::-1]))
+        t2 = time.perf_counter()
+        with torch.inference_mode():
+            p = torch.softmax(self.clf.net(torch.stack([x])), 1).numpy().astype(np.float64)[0]
+        t3 = time.perf_counter()
+        tiempos = dict(decodificar=1000 * (t1 - t0), preprocesar=1000 * (t2 - t1), modelo=1000 * (t3 - t2))
+        return dict(clase=self.clases[int(p.argmax())],
+                    probabilidades={c: round(float(v), 6) for c, v in zip(self.clases, p)},
+                    latencia_ms=round(1000 * (t3 - t0), 2),
+                    tiempos_ms={k: round(v, 2) for k, v in tiempos.items()})
