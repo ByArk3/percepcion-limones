@@ -1,0 +1,22 @@
+Fecha: 2026-11-28 10:31:43
+Dispositivo: cpu (x86_64) | os.cpu_count() = 2 | torch 2.14.1+cu130 | Python 3.13.18
+Lote 16, lr 0.0001, épocas medidas por configuración: 5
+Limpieza previa (una vez, fuera del bucle; igual que el notebook): 3.6 s para 28 fotos (128 ms/foto)
+
+Promedio por época (sin la primera si hay más de una):
+             tiempo_epoca_s  carga_lotes_s  computo_s  pct_carga  fotos_por_s  cpu_pct
+num_workers                                                                           
+0                      0.57           0.03       0.55       4.68        33.21   198.95
+2                      0.54           0.03       0.51       5.57        35.61   189.18
+
+Conclusión: con num_workers=2 la carga de lotes es el 5.6 % del tiempo de la época -> el entrenamiento está limitado por CÓMPUTO (forward + backward).
+
+Paralelismo que correspondería: de DATOS (DistributedDataParallel), no de modelo: la ResNet18 (11.2 M parámetros)
+cabe completa en la memoria de una GPU o de la CPU.
+Ajuste de la tasa de aprendizaje al crecer el lote efectivo (regla lineal con calentamiento, Goyal et al., 2017):
+  lr = 0.0001 x N, con lote efectivo = 16 x N (N = número de réplicas).
+Estimación (no medida) del tiempo por época con N réplicas, suponiendo reparto perfecto del cómputo:
+  N=1: lote efectivo 16, lr 1e-04, ~0.54 s por época (medido con N=1: 0.54 s)
+  N=2: lote efectivo 32, lr 2e-04, ~0.27 s por época (medido con N=1: 0.54 s)
+  N=4: lote efectivo 64, lr 4e-04, ~0.13 s por época (medido con N=1: 0.54 s)
+Costo: horas de cómputo = épocas x tiempo por época x semillas / 3600; multiplicar por el precio por hora del equipo usado (PENDIENTE: precio).

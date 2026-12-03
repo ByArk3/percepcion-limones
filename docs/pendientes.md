@@ -12,7 +12,9 @@ demostración en vivo en vez de video).
 
 Registro, comparación de corridas y capturas en `resultados_mlflow/` y `pruebas/capturas/`.
 
-### 2. Escalamiento del entrenamiento (sección 5.5, opción 2 de la plantilla) · Colab
+### 2. Escalamiento del entrenamiento (sección 5.5, opción 2 de la plantilla): HECHO el 28-nov en CPU
+
+Resultados en `resultados_perfil/` (28 fotos reales, CPU de 2 núcleos). Opcional: repetirlo en Colab con GPU T4:
 
 Abrir `notebooks/Perfil_entrenamiento_Colab.ipynb` en Colab (Archivo > Subir notebook, o desde GitHub), elegir
 **Entorno de ejecución > Cambiar tipo > GPU T4** y luego **Ejecutar todas**. El notebook clona el repositorio, baja las

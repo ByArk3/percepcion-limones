@@ -308,5 +308,6 @@ Contenido real del `mlflow.db` (bajado del Drive, carpeta `modelo`):
 
 - `src/entrenar.py`, `src/evaluar.py`: el proceso del notebook como scripts (misma lógica; probado en la nube con fotos
   sintéticas). `src/evaluar.py` dio exactamente las métricas guardadas por `src/entrenar.py` para el mismo modelo.
-- `src/perfilar_entrenamiento.py` (5.5): **PENDIENTE** de correr con las fotos reales (`docs/pendientes.md`, C1).
+- `src/perfilar_entrenamiento.py` (5.5): **hecho el 28-nov** en CPU con 28 fotos reales (`resultados_perfil/`): carga de
+  lotes ~5 % del tiempo por época → limitado por cómputo.
 - `requirements.txt` con las versiones exactas de la corrida del 16-nov.
