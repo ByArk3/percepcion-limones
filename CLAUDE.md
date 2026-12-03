@@ -70,6 +70,10 @@ Reglas que salen de esto:
 4. **No hay video.** El funcionamiento del sistema (Spark, página web y MLflow) se muestra **en vivo en la exposición**.
    Las capturas de `pruebas/capturas/` quedan como respaldo por si algo falla durante la demostración.
 
+**Estado al 03-dic-2026:** todo lo de la plantilla está hecho. Perfil 5.5 en `resultados_perfil/` (28-nov), capturas de la
+web en `pruebas/capturas/`, informe final en `docs/informe/`. `PROYECTO_LIMONES.md` y `GUIA_MODELO_COLAB_A_PC.md`
+se movieron a `docs/`.
+
 **Servicio medido en la PC (30-nov):** latencia final mediana 272.1 ms, p95 315.2 ms (meta 150 ms: no cumple). El modelo
 tarda 31.9 ms; decodificar + preprocesar la foto original ~229 ms. Dos optimizaciones medidas del guardado en PostgreSQL
 (conexión reutilizada y `synchronous_commit off`): 457.6 → 272.1 ms. Modelo registrado saldría `candidato`.

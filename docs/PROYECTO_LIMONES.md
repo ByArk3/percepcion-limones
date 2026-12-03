@@ -2,7 +2,7 @@
 
 Documento único con toda la información del proyecto: qué es, cómo está construido, qué se midió, dónde está cada
 cosa y qué falta. Todas las cifras salen de ejecuciones reales (Colab 16-nov-2026 y PC de Franco 16-nov-2026).
-Lo que no se ha medido figura como **PENDIENTE**. Actualizado: 30-nov-2026.
+Lo que no se ha medido figura como **PENDIENTE**. Actualizado: 03-dic-2026.
 
 Índice:
 1. [Datos generales](#1-datos-generales)
@@ -438,7 +438,6 @@ Dos caminos con el mismo modelo y el mismo preprocesamiento: **Spark** para lote
 
 ```
 percepcion-limones/
-├── PROYECTO_LIMONES.md             este documento
 ├── README.md                       instalación, ejecución y reproducibilidad
 ├── requirements.txt                versiones exactas de la corrida final (Colab, 16-nov)
 ├── requirements_local.txt          librerías del notebook local (sin versiones; histórico)
@@ -446,11 +445,13 @@ percepcion-limones/
 ├── .env.ejemplo                    clave local de PostgreSQL (copiar a .env)
 ├── .gitignore, .dockerignore
 ├── CLAUDE.md                       guía de trabajo del equipo
-├── GUIA_MODELO_COLAB_A_PC.md       guía paso a paso usada en la PC
 ├── data/README.md                  cómo obtener las fotos
 ├── docs/
+│   ├── informe/                    informe final (Word y PDF)
+│   ├── PROYECTO_LIMONES.md         este documento
+│   ├── GUIA_MODELO_COLAB_A_PC.md   guía paso a paso usada en la PC
 │   ├── resultados_para_informe.md  cifras reales e interpretación, sección por sección
-│   └── pendientes.md               lo que falta, con comandos exactos
+│   └── pendientes.md               estado final y checklist de la exposición
 ├── notebooks/
 │   ├── Grupo3_limones_drive_Colab.ipynb              notebook de Colab (sin salidas)
 │   ├── Grupo3_limones_drive_Colab_ejecutado_16nov.ipynb  corrida final con salidas
@@ -581,6 +582,6 @@ Solo lo que pide la plantilla. Comandos en `docs/pendientes.md`.
 | Latencia (4 mediciones) | `resultados_servicio/latencia_resumen.txt`, `desglose/`, `optimizado/`, `sin_fsync/` | 8.1 |
 | MLflow: registro y comparación de corridas | `resultados_mlflow/registro_modelo.txt`, `resultados_mlflow/resumen_mlflow.md` | 8.2 / 8.3 |
 | Capturas de MLflow (comparación y modelo registrado) | `pruebas/capturas/mlflow_*.png` | 8.2 / 8.3 |
-| Perfil del entrenamiento | `resultados_perfil/` (PENDIENTE) | 5.5 |
+| Perfil del entrenamiento | `resultados_perfil/` (28-nov, CPU, 28 fotos reales) | 5.5 |
 | Huella | `src/huella.py`, `docs/resultados_para_informe.md` | 9.2 |
 | Cifras e interpretación | `docs/resultados_para_informe.md` | todas |

@@ -242,9 +242,9 @@ Tres contenedores con `docker-compose.yml` (frontend nginx, backend FastAPI + Py
 
 | Evidencia pendiente | Cómo | Estado |
 |---|---|---|
-| 6 fotos nuevas (2 por clase), API vs script | `pruebas/prueba_fotos_nuevas.py` | PENDIENTE (faltan las fotos del equipo) |
-| Capturas de la página web y de `/docs` | navegador | PENDIENTE |
-| MLflow: captura comparando corridas y registro | `src/registrar_modelo.py` | PENDIENTE |
+| Fotos nuevas (2 por clase), API vs script | `pruebas/prueba_fotos_nuevas.py` | Se muestran en vivo en la exposición |
+| Capturas de la página web | navegador | Hecho (`pruebas/capturas/web_*.png`) |
+| MLflow: captura comparando corridas y registro | `src/registrar_modelo.py` | Hecho el 30-nov (`pruebas/capturas/mlflow_*.png`) |
 
 Criterio de promoción (Tarea D): 7 metas **y** p95 < 150 ms → `produccion`; si no, `candidato`.
 Falla F1 Pintón (0.743) y la latencia p95 (315.2 ms) → **candidato**.
@@ -308,5 +308,6 @@ Contenido real del `mlflow.db` (bajado del Drive, carpeta `modelo`):
 
 - `src/entrenar.py`, `src/evaluar.py`: el proceso del notebook como scripts (misma lógica; probado en la nube con fotos
   sintéticas). `src/evaluar.py` dio exactamente las métricas guardadas por `src/entrenar.py` para el mismo modelo.
-- `src/perfilar_entrenamiento.py` (5.5): **PENDIENTE** de correr con las fotos reales (`docs/pendientes.md`, C1).
+- `src/perfilar_entrenamiento.py` (5.5): **hecho el 28-nov** en CPU con 28 fotos reales (`resultados_perfil/`): la carga de
+  lotes es ~5 % del tiempo por época, así que el entrenamiento está limitado por cómputo.
 - `requirements.txt` con las versiones exactas de la corrida del 16-nov.

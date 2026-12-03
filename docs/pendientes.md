@@ -1,31 +1,30 @@
-# Pendientes · Grupo 3 (actualizado 30-nov-2026)
+# Estado final · Grupo 3 (03-dic-2026)
 
-Solo lo que pide la plantilla oficial (`ESTRUCTURA_DEL_PROYECTO_PERCEPCION_COMPUTACIONAL.docx`).
-Comandos en PowerShell desde `D:\Proyectos\percepcion-limones\repo`, después de `git pull`.
+Todo lo que pide la plantilla oficial (`ESTRUCTURA_DEL_PROYECTO_PERCEPCION_COMPUTACIONAL.docx`) está hecho.
+El informe final está en `docs/informe/` (Word y PDF). Decisiones del equipo: ver `CLAUDE.md`.
 
-Ya está hecho: secciones 4 a 6 (corrida final del 16-nov), 7 (Spark en la PC), 8.1 (servicio, `curl`, latencia y
-tamaños de imágenes), 8.4 y 11.1 (README, `requirements.txt`, `data/README.md`, `src/`) y la huella de 9.2.
-Decisiones del equipo: ver `CLAUDE.md` (corrida final 16-nov, `H1_UMBRAL_FINAL = 0.949`, H2 con valor absoluto,
-demostración en vivo en vez de video).
+| Sección | Qué | Dónde está la evidencia |
+|---|---|---|
+| 4 a 6 | Corrida final del 16-nov (Colab, GPU T4) | `notebooks/Grupo3_limones_drive_Colab_ejecutado_16nov.ipynb` |
+| 5.5 | Perfil del entrenamiento (carga de lotes vs cómputo) | `resultados_perfil/` |
+| 7 | Pipeline de Spark en Docker (PC, 16-nov) | `resultados_spark/` |
+| 8.1 | Servicio: tamaños de imágenes, `curl`, latencia en el contenedor, capturas de la web | `resultados_servicio/`, `pruebas/capturas/web_*.png` |
+| 8.2 y 8.3 | MLflow: comparación de corridas y modelo registrado (`candidato`) | `resultados_mlflow/`, `pruebas/capturas/mlflow_*.png` |
+| 8.4 y 11.1 | Reproducibilidad | `README.md`, `requirements.txt`, `data/README.md` |
+| 9.2 | Huella computacional (≈ 12.0 g de CO2) | `src/huella.py`, `docs/resultados_para_informe.md` |
+| 11.3 | Demostración | En vivo en la exposición (no hay video) |
 
-### 1. MLflow (secciones 8.2 y 8.3): HECHO el 30-nov
+## Opcional
 
-Registro, comparación de corridas y capturas en `resultados_mlflow/` y `pruebas/capturas/`.
+- Repetir el perfil 5.5 en Colab con GPU T4 y todas las fotos: `notebooks/Perfil_entrenamiento_Colab.ipynb`
+  (Entorno de ejecución > Cambiar tipo > GPU T4 > Ejecutar todas) y guardar su salida en `resultados_perfil/`.
 
-### 2. Escalamiento del entrenamiento (sección 5.5, opción 2 de la plantilla) · Colab
+## Checklist para la exposición (laptop)
 
-Abrir `notebooks/Perfil_entrenamiento_Colab.ipynb` en Colab (Archivo > Subir notebook, o desde GitHub), elegir
-**Entorno de ejecución > Cambiar tipo > GPU T4** y luego **Ejecutar todas**. El notebook clona el repositorio, baja las
-fotos del Drive (pide permiso a la cuenta de Google), corre 3 épocas con `num_workers` 0 y 2 y descarga
-`resultados_perfil.zip`. Guardar su contenido en `resultados_perfil/` del repositorio y subirlo (o pegar la salida de la
-última celda en el chat).
-
-### 3. Informe final (equipo)
-
-| Sección de la plantilla | Qué falta |
-|---|---|
-| 1 a 12 | Redactar el informe. Cifras e interpretación: `PROYECTO_LIMONES.md` y `docs/resultados_para_informe.md` |
-| 11.2 | Incluir, con explicación, fragmentos de: el job del pipeline (`pipeline/job_batch.py`), el servicio de API (`servicio/backend/app/main.py`) y el Dockerfile (`servicio/backend/Dockerfile`) |
-| 11.3 Video demo | La plantilla lo pide; el equipo decidió mostrar el sistema en vivo en la exposición. Indicarlo así en esta sección |
-| 11.4 | Bitácora cronológica de problemas y cómo se resolvieron, y la declaración obligatoria de uso de IA (tabla: herramienta, uso, secciones) |
-| 12 | Referencias en APA 7: mínimo 8, al menos 3 papers arbitrados o documentación oficial, e incluir el dataset como referencia citable |
+1. `git pull` y descargar `resnet18_limon.pt` de la Release `modelo-v1` en `modelo\` (revisar el SHA-256, ver README).
+2. Con internet, el día anterior: `copy .env.ejemplo .env` y `docker compose up -d --build`.
+3. Abrir http://localhost:8080 (página web) y http://localhost:8000/docs (API).
+4. Llevar fotos nuevas de limón sutil de las tres clases y un `.zip` chico para `/predict_lote`.
+5. Opcional: `python pruebas/medir_latencia.py ...` en la laptop (ver `servicio/README.md`) y anotar el procesador.
+6. Tener abiertas las capturas de `pruebas/capturas/` por si algo falla.
+7. Ensayar sin internet: lo único externo es la fuente de Google de la página (sin ella se ve con otra letra).

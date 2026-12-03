@@ -15,6 +15,9 @@ resultados_*/
 !resultados_mlflow/
 !resultados_perfil/
 
+# El informe final sí se sube (Word y PDF)
+!docs/informe/*.docx
+
 # Entorno
 .venv/
 __pycache__/

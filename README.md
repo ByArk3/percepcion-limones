@@ -22,6 +22,19 @@ flowchart LR
 
 Todo corre en contenedores Docker. El modelo se entrenó en Google Colab (GPU Tesla T4) y la inferencia corre en CPU.
 
+**Informe final:** `docs/informe/Informe_final_Grupo3.pdf` (y la versión Word en la misma carpeta).
+
+## Resultados principales
+
+| Parte | Resultado | Meta | ¿Cumple? |
+|---|---|---|---|
+| ResNet18 en prueba (35 fotos, 3 semillas) | exactitud 0.895 ± 0.016, F1 macro 0.870 ± 0.023, recall Maduro 0.976 ± 0.041 | 7 metas (sección 3.3) | 6 de 7 (falla F1 Pintón 0.743) |
+| H1: ResNet18 vs mejor clásico (SVM espectral, F1 0.897) | F1 0.870 | F1 ≥ 0.949 y recall Maduro ≥ 0.90 | No |
+| Spark (1,000 fotos, PC de 4 núcleos físicos) | speedup 3.22× con 8 particiones; mismas predicciones que el secuencial | — (solo dato) | — |
+| H2: tiempo por foto de 100 a 1,000 fotos | −28.3 % (+5.6 % de 500 a 1,000) | \|variación\| < 15 % | No |
+| API en el contenedor (200 llamadas) | mediana 272.1 ms, p95 315.2 ms; el modelo solo 31.9 ms | mediana < 150 ms | No |
+| Modelo registrado en MLflow | `limon-madurez` v1, alias `candidato` | 7 metas y p95 < 150 ms para `produccion` | — |
+
 ## Estructura del repositorio
 
 ```
@@ -31,6 +44,12 @@ percepcion-limones/
 ├── docker-compose.yml              servicio: frontend + backend + PostgreSQL
 ├── .env.ejemplo                    clave local de PostgreSQL (copiar a .env; el .env no se sube)
 ├── data/README.md                  cómo obtener las fotos (no están en el repositorio)
+├── docs/
+│   ├── informe/                    informe final (Word y PDF)
+│   ├── PROYECTO_LIMONES.md         resumen completo del proyecto (decisiones, cifras y código)
+│   ├── resultados_para_informe.md  todas las cifras reales y cómo interpretarlas
+│   ├── GUIA_MODELO_COLAB_A_PC.md   guía usada para pasar el modelo de Colab a la PC
+│   └── pendientes.md               estado final y checklist de la exposición
 ├── notebooks/                      entrenamiento y evaluación (secciones 4 a 6) + corrida con salidas del 16-nov
 ├── src/                            el mismo proceso del notebook como scripts
 │   ├── comun.py, metricas.py       parámetros acordados (semillas, metas, umbral H < 27) y métricas
@@ -44,13 +63,11 @@ percepcion-limones/
 ├── modelo/                         modelo_info.json, preprocesamiento.py (el .pt va en la Release modelo-v1)
 ├── pipeline/                       sección 7: pipeline batch en Spark (Docker)
 ├── servicio/                       sección 8.1: backend (API), frontend (web) y base de datos
-├── pruebas/                        evidencias de 8.1: latencia (mediana y p95) y fotos nuevas
+├── pruebas/                        latencia (mediana y p95), fotos nuevas y capturas (web y MLflow)
 ├── resultados_spark/               resultados reales de Spark (PC, 16-nov)
 ├── resultados_servicio/            resultados reales del servicio (tamaños, curl, latencia)
 ├── resultados_mlflow/              registro del modelo y comparación de corridas (30-nov)
-├── resultados_perfil/              perfil del entrenamiento (PENDIENTE)
-├── docs/resultados_para_informe.md todas las cifras reales y cómo interpretarlas
-├── docs/pendientes.md              lo que falta, con los comandos exactos
+├── resultados_perfil/              perfil del entrenamiento, sección 5.5 (28-nov)
 └── CLAUDE.md                       guía de trabajo del equipo
 ```
 
@@ -161,11 +178,13 @@ Capturas de la interfaz: `pruebas/capturas/mlflow_comparacion_grafico.png`, `mlf
 | Parte | Sección | Estado |
 |---|---|---|
 | Entrenamiento y evaluación (Colab, 16-nov) | 4 a 6 | Hecho |
-| Escalamiento del entrenamiento | 5.5 | Código listo (`src/perfilar_entrenamiento.py`); falta correrlo |
+| Escalamiento del entrenamiento | 5.5 | Hecho el 28-nov (CPU, 28 fotos reales): carga de lotes ~5 % del tiempo, limitado por cómputo (`resultados_perfil/`) |
 | Pipeline de Spark en Docker | 7 | Hecho en la PC el 16-nov |
-| Servicio (web + API + PostgreSQL) | 8.1 | Funcionando en la PC; latencia mediana 272.1 ms / p95 315.2 ms (meta 150 ms: no cumple; el modelo tarda 31.9 ms). Faltan fotos nuevas y capturas |
+| Servicio (web + API + PostgreSQL) | 8.1 | Funcionando en la PC; latencia mediana 272.1 ms / p95 315.2 ms (meta 150 ms: no cumple; el modelo tarda 31.9 ms). Capturas en `pruebas/capturas/`; fotos nuevas en vivo en la exposición |
 | MLflow: comparación y registro | 8.2, 8.3 | Hecho el 30-nov: `limon-madurez` v1, alias `candidato` (ver arriba y `resultados_mlflow/`) |
-| Reproducibilidad | 8.4, 11 | Este README; falta probarlo desde un clon limpio en la PC |
-| Huella computacional | 9.2 | ≈ 12.0 g de CO2 con tiempos reales (`src/huella.py --api-min 5.04`); falta verificar los TDP |
+| Reproducibilidad | 8.4, 11 | Este README; probado desde un clon limpio el 28-nov (modelo de la Release con SHA-256 correcto) |
+| Huella computacional | 9.2 | ≈ 12.0 g de CO2 con tiempos reales (`src/huella.py --api-min 5.04`); estimación con el TDP de cada equipo |
+| Informe final | 1 a 12 | `docs/informe/` |
+| Demostración | 11.3 | En vivo en la exposición (sin video) |
 
-Lo que falta, con los comandos exactos: `docs/pendientes.md`.
+Estado final y checklist de la exposición: `docs/pendientes.md`.
