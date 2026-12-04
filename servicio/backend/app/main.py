@@ -9,6 +9,8 @@ Endpoints:
   GET  /historial           últimas predicciones guardadas
   POST /lotes/sincronizar   copia a PostgreSQL los resultados en Parquet de los lotes de Spark
   GET  /lotes               conteo por lote, celular y predicción de los lotes de Spark
+  GET  /spark/rendimiento   mediciones reales de Spark (resultados_spark/tablas/*.csv de la corrida del 16-nov)
+  GET  /spark/figura/{n}    gráficos de Spark (speedup, volumen, cruce)
 
 El modelo se carga UNA sola vez al arrancar.
 """
@@ -21,7 +23,9 @@ import uuid
 import zipfile
 from contextlib import asynccontextmanager
 
+import pandas as pd
 from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.responses import FileResponse
 from PIL import Image, ImageOps
 
 from app import base_datos as bd
@@ -32,6 +36,9 @@ MAX_FOTOS_ZIP = int(os.environ.get("MAX_FOTOS_ZIP", "300"))
 MAX_MB = int(os.environ.get("MAX_MB", "200"))
 DIR_PARQUET_SPARK = os.environ.get("DIR_PARQUET_SPARK", "/datos/resultados_spark")
 CSV_SPARK = os.environ.get("CSV_SPARK", "/resultados_spark/tablas/spark_predicciones.csv")
+DIR_RESULTADOS_SPARK = os.environ.get("DIR_RESULTADOS_SPARK", "/resultados_spark")
+TABLAS_SPARK = ("spark_speedup", "spark_volumen", "spark_cruce", "spark_particiones", "spark_coherencia", "parquet_vs_csv")
+FIGURAS_SPARK = ("spark_speedup", "spark_volumen", "spark_cruce")
 LOTE_INFERENCIA = 16
 LADO_MINIATURA = 480          # px del lado mayor: sirve para la columna Foto y para verla en grande en la página
 
@@ -164,3 +171,34 @@ def lotes_sincronizar():
 @app.get("/lotes")
 def lotes():
     return bd.lotes_spark()
+
+
+@app.get("/spark/rendimiento")
+def spark_rendimiento():
+    """Lee tal cual las tablas que dejó pipeline/medir_escalabilidad.py en la PC (resultados_spark/tablas)."""
+    tablas = {}
+    for n in TABLAS_SPARK:
+        ruta = os.path.join(DIR_RESULTADOS_SPARK, "tablas", n + ".csv")
+        if os.path.exists(ruta):
+            tablas[n] = pd.read_csv(ruta).to_dict(orient="records")
+    if not tablas:
+        raise HTTPException(404, f"No hay tablas de Spark en {DIR_RESULTADOS_SPARK}/tablas.")
+    equipo = {}
+    log = os.path.join(DIR_RESULTADOS_SPARK, "log_medir_escalabilidad.txt")
+    if os.path.exists(log):
+        for linea in open(log, encoding="utf-8"):
+            if ":" in linea and linea.split(":")[0].strip() in ("Fecha", "os_cpu_count", "nucleos Spark", "nucleos fisicos"):
+                k, v = linea.split(":", 1)
+                equipo[k.strip()] = v.strip()
+    return {"tablas": tablas, "equipo": equipo,
+            "figuras": [n for n in FIGURAS_SPARK if os.path.exists(os.path.join(DIR_RESULTADOS_SPARK, "figuras", n + ".png"))]}
+
+
+@app.get("/spark/figura/{nombre}")
+def spark_figura(nombre: str):
+    if nombre not in FIGURAS_SPARK:
+        raise HTTPException(404, "Figura no encontrada.")
+    ruta = os.path.join(DIR_RESULTADOS_SPARK, "figuras", nombre + ".png")
+    if not os.path.exists(ruta):
+        raise HTTPException(404, "Figura no encontrada.")
+    return FileResponse(ruta, media_type="image/png")

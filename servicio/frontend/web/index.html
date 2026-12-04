@@ -6,7 +6,7 @@
   <title>Detector de madurez del limón</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="estilos.css?v=3">
+  <link rel="stylesheet" href="estilos.css?v=4">
 </head>
 <body>
   <div class="contenedor">
@@ -95,6 +95,24 @@
         <div class="tabla-cont"><table id="tabla-lotes"></table></div>
         <p class="rotulo espacio">Fotos por celular y predicción</p>
         <div class="tabla-cont"><table id="tabla-lotes-detalle"></table></div>
+
+        <div id="rendimiento" class="oculto">
+          <p class="rotulo espacio">Rendimiento de Spark (sección 7.4)</p>
+          <p id="rend-equipo" class="detalle"></p>
+          <div id="rend-cifras" class="resumen"></div>
+          <p id="rend-h2" class="detalle"></p>
+          <p class="rotulo espacio">Speedup con el mismo volumen (1,000 fotos)</p>
+          <div class="tabla-cont"><table id="rend-speedup"></table></div>
+          <p class="rotulo espacio">Tiempo por foto al crecer el volumen (H2)</p>
+          <div class="tabla-cont"><table id="rend-volumen"></table></div>
+          <p class="rotulo espacio">Secuencial vs Spark (punto de cruce)</p>
+          <div class="tabla-cont"><table id="rend-cruce"></table></div>
+          <p class="rotulo espacio">Modelo cargado una vez por partición</p>
+          <div class="tabla-cont"><table id="rend-particiones"></table></div>
+          <p class="rotulo espacio">Parquet vs CSV (236 filas)</p>
+          <div class="tabla-cont"><table id="rend-parquet"></table></div>
+          <div id="rend-figuras" class="figuras"></div>
+        </div>
       </section>
 
       <!-- ======================= Sobre el modelo ======================= -->
@@ -135,6 +153,6 @@
     </footer>
   </div>
 
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

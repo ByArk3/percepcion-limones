@@ -40,6 +40,8 @@ flowchart LR
 | `GET /historial?limite=50` | — | últimas predicciones guardadas y conteo por clase |
 | `POST /lotes/sincronizar` | — | copia a PostgreSQL el Parquet de cada `lote=...` que dejó Spark |
 | `GET /lotes` | — | fotos por lote, celular y predicción |
+| `GET /spark/rendimiento` | — | mediciones reales de Spark de `resultados_spark/tablas` (speedup, volumen, cruce, particiones, Parquet vs CSV) |
+| `GET /spark/figura/{nombre}` | `spark_speedup`, `spark_volumen` o `spark_cruce` | el gráfico PNG de `resultados_spark/figuras` |
 
 Documentación automática de FastAPI: http://localhost:8000/docs
 

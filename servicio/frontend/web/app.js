@@ -25,7 +25,7 @@ document.querySelectorAll(".pestana").forEach((b) =>
     document.querySelectorAll(".pestana").forEach((x) => x.classList.toggle("activa", x === b));
     document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("activo", p.id === b.dataset.panel));
     if (b.dataset.panel === "historial") cargarHistorial();
-    if (b.dataset.panel === "lotes") cargarLotes();
+    if (b.dataset.panel === "lotes") { cargarLotes(); cargarRendimiento(); }
   })
 );
 
@@ -280,6 +280,60 @@ $("sincronizar").addEventListener("click", async () => {
     b.disabled = false;
   }
 });
+
+// ---------------------------------------------------------------- rendimiento de Spark (cifras reales del repositorio)
+const n = (v, d = 1) => (v == null || v !== v ? "-" : Number(v).toLocaleString("es-PE", { minimumFractionDigits: d, maximumFractionDigits: d }));
+function tabla(id, cab, filas) {
+  $(id).innerHTML = "<tr>" + cab.map(([t, num]) => `<th${num ? ' class="num"' : ""}>${t}</th>`).join("") + "</tr>" +
+    filas.map((f) => "<tr>" + f.map((v, i) => `<td${cab[i][1] ? ' class="num"' : ""}>${v}</td>`).join("") + "</tr>").join("");
+}
+let rendimientoCargado = false;
+async function cargarRendimiento() {
+  if (rendimientoCargado) return;
+  try {
+    const r = await fetch(`${API}/spark/rendimiento`);
+    if (!r.ok) return;
+    const d = await r.json();
+    const t = d.tablas, e = d.equipo;
+    rendimientoCargado = true;
+    const fisicos = (e["nucleos fisicos"] || "").split(" ")[0] || "-";
+    $("rend-equipo").textContent = `Mediciones reales del lote 2026-11-16 en la PC del equipo (Intel Core i7-4770: ${fisicos} núcleos físicos, ` +
+      `${e.os_cpu_count || "-"} lógicos; Spark ${e["nucleos Spark"] || "-"}), en Docker. Fuente: resultados_spark/ del repositorio.`;
+    const sp = t.spark_speedup || [], vol = t.spark_volumen || [], coh = (t.spark_coherencia || [])[0];
+    const mejor = sp.filter((x) => x.configuracion.startsWith("Spark")).sort((a, b) => b.speedup - a.speedup)[0];
+    const sec = sp.find((x) => x.configuracion.startsWith("Secuencial"));
+    const v100 = vol.find((x) => x.fotos === 100), v500 = vol.find((x) => x.fotos === 500), v1000 = vol.find((x) => x.fotos === 1000);
+    const cifrasRend = [];
+    if (mejor) cifrasRend.push([`${n(mejor.speedup, 2)}×`, `speedup con ${mejor.particiones} particiones`]);
+    if (sec && mejor) cifrasRend.push([`${n(sec.tiempo_s, 0)} s → ${n(mejor.tiempo_s, 0)} s`, "1,000 fotos: secuencial → Spark"]);
+    if (v1000) cifrasRend.push([`${n(v1000.variacion_vs_100_pct)} %`, "variación ms/foto 100 → 1,000 (H2)"]);
+    if (coh) cifrasRend.push([`${coh.misma_prediccion}/${coh.fotos}`, `iguales al secuencial (dif. máx. ${Number(coh.diferencia_maxima).toExponential(1)})`]);
+    $("rend-cifras").innerHTML = cifrasRend.map(([b, s]) => `<div class="cifra"><b>${b}</b><span>${s}</span></div>`).join("");
+    if (v100 && v1000) {
+      const cumple = Math.abs(v1000.variacion_vs_100_pct) < 15;
+      $("rend-h2").innerHTML = `<b>H2 (|variación| &lt; 15 % de 100 a 1,000 fotos): <span class="${cumple ? "c-verde" : "c-error"}">${cumple ? "cumple" : "no cumple"}</span></b>. ` +
+        `El tiempo por foto bajó de ${n(v100.ms_por_foto)} a ${n(v1000.ms_por_foto)} ms: con 100 fotos pesa el costo fijo de Spark (arranque y carga del modelo)` +
+        (v500 ? `; de 500 a 1,000 fotos la variación es ${v1000.ms_por_foto >= v500.ms_por_foto ? "+" : ""}${n(100 * (v1000.ms_por_foto / v500.ms_por_foto - 1))} %.` : ".");
+    }
+    tabla("rend-speedup", [["Configuración"], ["Particiones", 1], ["Tiempo (s)", 1], ["Speedup", 1], ["Ideal", 1], ["Eficiencia", 1]],
+      sp.map((x) => [esc(x.configuracion), x.particiones, n(x.tiempo_s), n(x.speedup, 2) + "×", x.ideal, n(x.eficiencia, 2)]));
+    tabla("rend-volumen", [["Fotos", 1], ["Tiempo (s)", 1], ["ms por foto", 1], ["Variación vs 100", 1]],
+      vol.map((x) => [n(x.fotos, 0), n(x.tiempo_s), n(x.ms_por_foto), n(x.variacion_vs_100_pct) + " %"]));
+    tabla("rend-cruce", [["Fotos", 1], ["Secuencial (s)", 1], ["Spark (s)", 1], ["Gana"]],
+      (t.spark_cruce || []).map((x) => [n(x.fotos, 0), n(x.secuencial_s), n(x.spark_s), esc(x.gana)]));
+    tabla("rend-particiones", [["Configuración"], ["Particiones", 1], ["Cargas del modelo", 1], ["Carga total (s)", 1], ["Tiempo (s)", 1], ["ms por foto", 1]],
+      (t.spark_particiones || []).map((x) => [esc(x.configuracion), x.particiones, x.cargas_modelo, n(x.carga_total_s), n(x.tiempo_s), n(x.ms_por_foto)]));
+    tabla("rend-parquet", [["Formato"], ["Tamaño (KB)", 1], ["Leer 1 columna (s)", 1]],
+      (t.parquet_vs_csv || []).map((x) => [esc(x.formato), n(x.kb), n(x.leer_1_columna_s, 3)]));
+    const titulos = { spark_speedup: "Speedup medido vs ideal", spark_volumen: "Tiempo por foto según volumen", spark_cruce: "Secuencial vs Spark" };
+    $("rend-figuras").innerHTML = d.figuras.map((f) =>
+      `<figure><a href="${API}/spark/figura/${f}" target="_blank" rel="noopener"><img src="${API}/spark/figura/${f}" alt="${titulos[f]}"></a>` +
+      `<figcaption>${titulos[f]} (clic para ver en grande)</figcaption></figure>`).join("");
+    $("rendimiento").classList.remove("oculto");
+  } catch (e) {
+    /* sin tablas de Spark: la sección queda oculta */
+  }
+}
 
 cargarEstado();
 cargarModelo();
