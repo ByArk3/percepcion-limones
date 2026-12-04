@@ -126,6 +126,28 @@ th { color: var(--suave); font-weight: 500; background: var(--tarjeta2); }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 tr:last-child td { border-bottom: 0; }
 
+/* ------------------------------------------------ miniaturas y visor */
+td .mini {
+  display: block; width: 44px; height: 44px; object-fit: cover; border-radius: 8px; cursor: zoom-in;
+  border: 1px solid var(--borde);
+}
+td .mini:hover { border-color: var(--acento); }
+.visor {
+  position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
+  padding: 16px; background: rgba(0, 0, 0, .78);
+}
+.visor-caja {
+  position: relative; max-width: 560px; width: 100%; padding: 16px; border-radius: 14px;
+  background: var(--tarjeta); border: 1px solid var(--borde); text-align: center;
+}
+.visor-caja img { display: block; margin: 0 auto; max-width: 100%; max-height: 65vh; border-radius: 10px; }
+.visor-texto { font-size: .82rem; color: var(--suave); margin: 10px 0; }
+.visor-botones { justify-content: center; }
+.visor-cerrar {
+  position: absolute; top: 6px; right: 10px; border: 0; background: none; color: var(--texto);
+  font-size: 1.6rem; line-height: 1; cursor: pointer;
+}
+
 .pie { margin-top: 26px; font-size: .74rem; color: var(--suave); text-align: center; }
 .pie .ok { color: var(--acento); font-weight: 600; }
 .pie .mal { color: var(--error); font-weight: 600; }

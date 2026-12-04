@@ -117,6 +117,19 @@
       </section>
     </main>
 
+    <!-- ======================= Visor de una foto del .zip ======================= -->
+    <div id="visor" class="visor oculto" role="dialog" aria-label="Foto en grande">
+      <div class="visor-caja">
+        <button id="visor-cerrar" class="visor-cerrar" aria-label="Cerrar">&times;</button>
+        <img id="visor-img" alt="Foto del limón">
+        <p id="visor-texto" class="visor-texto"></p>
+        <div class="botones visor-botones">
+          <button id="visor-ant" class="boton secundario">&larr; Anterior</button>
+          <button id="visor-sig" class="boton secundario">Siguiente &rarr;</button>
+        </div>
+      </div>
+    </div>
+
     <footer class="pie">
       <span id="estado">Conectando con el servicio...</span>
     </footer>

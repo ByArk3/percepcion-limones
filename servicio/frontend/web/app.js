@@ -29,7 +29,8 @@ async function cargarEstado() {
       `<span class="ok">Servicio activo</span> · modelo ${esc(s.version_modelo)} · SHA-256 ${esc(s.sha256.slice(0, 16))}... ` +
       (s.sha256_coincide_con_info ? "(verificado)" : '<span class="mal">(no coincide con modelo_info.json)</span>');
   } catch (e) {
-    $("estado").innerHTML = '<span class="mal">El servicio no responde.</span> Revisa docker compose.';
+    $("estado").innerHTML = '<span class="mal">El servicio no responde.</span> Revisa docker compose. Reintentando...';
+    setTimeout(cargarEstado, 5000);       // al arrancar, el backend tarda unos segundos en cargar el modelo
   }
 }
 
@@ -155,11 +156,41 @@ function mostrarZip(r) {
   $("resumen-zip").innerHTML = cifras(r.conteo, r.fotos);
   $("detalle-zip").textContent = `${r.fotos} fotos en ${r.tiempo_total_s} s · modelo ${r.version_modelo}`;
   $("tabla-zip").innerHTML =
-    `<tr><th>Archivo</th><th>Clase</th>${CLASES.map((c) => `<th class="num">${NOMBRE[c]}</th>`).join("")}</tr>` +
-    r.resultados.map((x) => `<tr><td>${esc(x.archivo)}</td><td class="c-${x.clase}"><b>${NOMBRE[x.clase]}</b></td>` +
+    `<tr><th>Foto</th><th>Archivo</th><th>Clase</th>${CLASES.map((c) => `<th class="num">${NOMBRE[c]}</th>`).join("")}</tr>` +
+    r.resultados.map((x, i) => `<tr><td>` +
+      (x.miniatura ? `<img class="mini" src="${x.miniatura}" alt="${esc(x.archivo)}" data-i="${i}" title="Clic para ver en grande">` : "-") +
+      `</td><td>${esc(x.archivo)}</td><td class="c-${x.clase}"><b>${NOMBRE[x.clase]}</b></td>` +
       CLASES.map((c) => `<td class="num">${pct(x.probabilidades?.[c])}</td>`).join("") + "</tr>").join("");
   $("resultado-zip").classList.remove("oculto");
 }
+
+// ---------------------------------------------------------------- visor de fotos del .zip
+let visorI = -1;
+const conFoto = () => (ultimoZip ? ultimoZip.resultados.map((x, i) => i).filter((i) => ultimoZip.resultados[i].miniatura) : []);
+function abrirVisor(i) {
+  const x = ultimoZip.resultados[i];
+  visorI = i;
+  $("visor-img").src = x.miniatura;
+  $("visor-texto").innerHTML = `<b>${esc(x.archivo)}</b> · <b class="c-${x.clase}">${NOMBRE[x.clase]}</b> · ` +
+    CLASES.map((c) => `${NOMBRE[c]} ${pct(x.probabilidades?.[c])}`).join(" · ");
+  $("visor").classList.remove("oculto");
+}
+function moverVisor(paso) {
+  const lista = conFoto();
+  const k = lista.indexOf(visorI);
+  if (lista.length) abrirVisor(lista[(k + paso + lista.length) % lista.length]);
+}
+const cerrarVisor = () => { $("visor").classList.add("oculto"); visorI = -1; };
+$("tabla-zip").addEventListener("click", (e) => { if (e.target.classList.contains("mini")) abrirVisor(+e.target.dataset.i); });
+$("visor").addEventListener("click", (e) => { if (e.target.id === "visor" || e.target.id === "visor-cerrar") cerrarVisor(); });
+$("visor-ant").addEventListener("click", () => moverVisor(-1));
+$("visor-sig").addEventListener("click", () => moverVisor(1));
+document.addEventListener("keydown", (e) => {
+  if (visorI < 0) return;
+  if (e.key === "Escape") cerrarVisor();
+  if (e.key === "ArrowLeft") moverVisor(-1);
+  if (e.key === "ArrowRight") moverVisor(1);
+});
 
 $("descargar").addEventListener("click", () => {
   if (!ultimoZip) return;

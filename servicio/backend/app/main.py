@@ -4,13 +4,15 @@ Endpoints:
   GET  /health              estado, versión y sha256 del modelo
   GET  /modelo              datos del modelo desplegado (de modelo_info.json, sin cifras escritas a mano)
   POST /predict             una foto  -> clase, probabilidades, versión, latencia (se guarda en PostgreSQL)
-  POST /predict_lote        un .zip   -> tabla de resultados y conteo por clase (se guarda en PostgreSQL)
+  POST /predict_lote        un .zip   -> tabla de resultados (con una miniatura de cada foto) y conteo por clase
+                                       (se guarda en PostgreSQL; la foto y su miniatura no se guardan)
   GET  /historial           últimas predicciones guardadas
   POST /lotes/sincronizar   copia a PostgreSQL los resultados en Parquet de los lotes de Spark
   GET  /lotes               conteo por lote, celular y predicción de los lotes de Spark
 
 El modelo se carga UNA sola vez al arrancar.
 """
+import base64
 import hashlib
 import io
 import os
@@ -20,6 +22,7 @@ import zipfile
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
+from PIL import Image, ImageOps
 
 from app import base_datos as bd
 from app.modelo import Servicio
@@ -29,6 +32,7 @@ MAX_FOTOS_ZIP = int(os.environ.get("MAX_FOTOS_ZIP", "300"))
 MAX_MB = int(os.environ.get("MAX_MB", "200"))
 DIR_PARQUET_SPARK = os.environ.get("DIR_PARQUET_SPARK", "/datos/resultados_spark")
 LOTE_INFERENCIA = 16
+LADO_MINIATURA = 480          # px del lado mayor: sirve para la columna Foto y para verla en grande en la página
 
 estado = {}
 
@@ -61,6 +65,18 @@ async def leer(archivo: UploadFile):
     if not datos:
         raise HTTPException(400, "El archivo está vacío.")
     return datos
+
+
+def miniatura(datos):
+    """Foto reducida en JPEG (base64) solo para mostrarla en la página. No se usa para clasificar."""
+    try:
+        im = ImageOps.exif_transpose(Image.open(io.BytesIO(datos))).convert("RGB")
+        im.thumbnail((LADO_MINIATURA, LADO_MINIATURA))
+        buf = io.BytesIO()
+        im.save(buf, "JPEG", quality=80)
+        return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+    except Exception:
+        return None
 
 
 @app.get("/health")
@@ -122,9 +138,12 @@ async def predict_lote(archivo: UploadFile = File(...)):
             resultados.append(dict(archivo=n, clase=r["clase"], probabilidades=r["probabilidades"]))
             filas.append(fila_bd("zip", id_envio, n, b, r, s))
     bd.guardar(filas)
+    tiempo_total_s = round(time.perf_counter() - t0, 3)      # la miniatura se hace después: no cuenta en el tiempo
+    for r in resultados:
+        r["miniatura"] = miniatura(z.read(r["archivo"]))
     conteo = {c: sum(r["clase"] == c for r in resultados) for c in s.clases + ["error"]}
     return {"id_envio": id_envio, "fotos": len(resultados), "conteo": conteo, "resultados": resultados,
-            "tiempo_total_s": round(time.perf_counter() - t0, 3), "version_modelo": s.version, "sha256": s.sha256}
+            "tiempo_total_s": tiempo_total_s, "version_modelo": s.version, "sha256": s.sha256}
 
 
 @app.get("/historial")

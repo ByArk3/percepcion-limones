@@ -36,7 +36,7 @@ flowchart LR
 | `GET /health` | — | `{"estado": "ok", "version_modelo", "sha256", ...}` |
 | `GET /modelo` | — | Datos de `modelo_info.json` (métricas de prueba de la semilla 42, fotos, épocas...) |
 | `POST /predict` | foto en `multipart/form-data`, campo `archivo` | `{"clase", "probabilidades", "version_modelo", "sha256", "latencia_ms"}` |
-| `POST /predict_lote` | `.zip` con fotos (máximo 300 fotos o 200 MB), campo `archivo` | conteo por clase y una fila por foto |
+| `POST /predict_lote` | `.zip` con fotos (máximo 300 fotos o 200 MB), campo `archivo` | conteo por clase y una fila por foto (con `miniatura`: la foto reducida a 480 px en JPEG base64, solo para mostrarla en la página) |
 | `GET /historial?limite=50` | — | últimas predicciones guardadas y conteo por clase |
 | `POST /lotes/sincronizar` | — | copia a PostgreSQL el Parquet de cada `lote=...` que dejó Spark |
 | `GET /lotes` | — | fotos por lote, celular y predicción |
