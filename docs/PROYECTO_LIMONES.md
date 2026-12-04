@@ -292,7 +292,7 @@ Tres contenedores con `docker-compose.yml`. Funciona en la PC de Franco.
 
 | Contenedor | Imagen | Lenguaje | Qué hace | Puerto |
 |---|---|---|---|---|
-| frontend | `nginx:1.28.0-alpine` | HTML, CSS, JavaScript (sin frameworks) | Página web; manda `/api/...` al backend | 8080 |
+| frontend | `nginx:1.28.0-alpine` | HTML, CSS, JavaScript (sin frameworks) | Página web; manda `/api/...` al backend | 7000 |
 | backend | `python:3.11.18-slim-bookworm` | Python (FastAPI 0.163.1, PyTorch 2.15.0+cpu) | Carga el modelo una vez, clasifica, guarda | 8000 |
 | db | `postgres:17.6-alpine` | SQL | Historial de predicciones y lotes de Spark | interno |
 
@@ -308,7 +308,7 @@ Tres contenedores con `docker-compose.yml`. Funciona en la PC de Franco.
 | `POST /lotes/sincronizar` | Copia a PostgreSQL el Parquet de Spark (volumen `limon-datos`) |
 | `GET /lotes` | Fotos por lote, celular y predicción |
 
-**Página web** (http://localhost:8080): tema oscuro, cabecera verde a amarillo, 4 tarjetas con métricas del modelo
+**Página web** (http://localhost:7000): tema oscuro, cabecera verde a amarillo, 4 tarjetas con métricas del modelo
 desplegado leídas de `modelo_info.json` (exactitud 88.6 %, F1 0.857, recall Maduro 0.929, 158 fotos de entrenamiento)
 y 4 pestañas: Analizar (foto o zip, con descarga CSV), Historial, Lotes de Spark y Sobre el modelo.
 
@@ -502,7 +502,7 @@ copy .env.ejemplo .env
 docker compose up -d --build
 docker compose ps
 ```
-Abrir http://localhost:8080 (web) y http://localhost:8000/docs (API). Apagar con `docker compose down`.
+Abrir http://localhost:7000 (web) y http://localhost:8000/docs (API). Apagar con `docker compose down`.
 
 **Entrenamiento:** notebook `notebooks/Grupo3_limones_drive_Colab.ipynb` en Colab con GPU T4 ("Ejecutar todas"),
 o `python -m src.entrenar --fotos <carpeta>` (ver README).

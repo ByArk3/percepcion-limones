@@ -84,7 +84,7 @@ El SHA-256 tiene que ser `8eec3d12ef05ec3286157fe2f8174f82b3b2d4ca237348b3576658
 
 | Qué | Comando | Detalle |
 |---|---|---|
-| Página web + API + base de datos | `copy .env.ejemplo .env` y `docker compose up -d --build`; abrir http://localhost:8080 | `servicio/README.md` |
+| Página web + API + base de datos | `copy .env.ejemplo .env` y `docker compose up -d --build`; abrir http://localhost:7000 | `servicio/README.md` |
 | Pipeline de Spark (lotes) | `powershell -ExecutionPolicy Bypass -File .\pipeline\correr_todo.ps1` | `pipeline/README.md` |
 | Entrenamiento (notebook) | `notebooks/Grupo3_limones_drive_Colab.ipynb` en Colab con GPU T4, "Ejecutar todas" | resultados en `resultados.zip` |
 | Entrenamiento (scripts) | `python -m src.entrenar --fotos <carpeta de fotos>` | ver "Reproducibilidad" |

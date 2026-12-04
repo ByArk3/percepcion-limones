@@ -23,7 +23,7 @@ El informe final está en `docs/informe/` (Word y PDF). Decisiones del equipo: v
 
 1. `git pull` y descargar `resnet18_limon.pt` de la Release `modelo-v1` en `modelo\` (revisar el SHA-256, ver README).
 2. Con internet, el día anterior: `copy .env.ejemplo .env` y `docker compose up -d --build`.
-3. Abrir http://localhost:8080 (página web) y http://localhost:8000/docs (API).
+3. Abrir http://localhost:7000 (página web) y http://localhost:8000/docs (API).
 4. Llevar fotos nuevas de limón sutil de las tres clases y un `.zip` chico para `/predict_lote`.
 5. Opcional: `python pruebas/medir_latencia.py ...` en la laptop (ver `servicio/README.md`) y anotar el procesador.
 6. Tener abiertas las capturas de `pruebas/capturas/` por si algo falla.

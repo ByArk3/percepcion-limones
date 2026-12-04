@@ -2,7 +2,7 @@
 #
 #   copy .env.ejemplo .env          (solo la primera vez)
 #   docker compose up -d --build
-#   abrir http://localhost:8080
+#   abrir http://localhost:7000
 #
 # Antes: modelo/resnet18_limon.pt descargado de la Release modelo-v1 (ver modelo/README.md).
 # El pipeline de Spark (sección 7) va aparte: pipeline/README.md. Sus resultados en Parquet
@@ -52,7 +52,7 @@ services:
       dockerfile: servicio/frontend/Dockerfile
     image: limon-frontend:1.0
     ports:
-      - "8080:80"
+      - "7000:80"
     depends_on:
       - backend
     restart: unless-stopped

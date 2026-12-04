@@ -4,7 +4,7 @@ Página web + API + base de datos, cada una en su contenedor Docker, levantadas 
 
 ```mermaid
 flowchart LR
-    U["Usuario<br/>(navegador)"] --> F["frontend<br/>nginx 1.28 · HTML/CSS/JS<br/>puerto 8080"]
+    U["Usuario<br/>(navegador)"] --> F["frontend<br/>nginx 1.28 · HTML/CSS/JS<br/>puerto 7000"]
     F -- "/api/..." --> B["backend<br/>FastAPI · PyTorch CPU<br/>ResNet18 cargada UNA vez<br/>puerto 8000"]
     B --> D[("db<br/>PostgreSQL 17.6<br/>tablas predicciones y<br/>predicciones_spark")]
     S["pipeline de Spark<br/>(sección 7)"] -- "Parquet en el<br/>volumen limon-datos" --> B
@@ -59,7 +59,7 @@ docker compose ps
 ```
 
 La primera vez el `--build` tarda varios minutos (baja PyTorch CPU). Cuando los 3 contenedores digan `healthy`,
-abrir **http://localhost:8080**.
+abrir **http://localhost:7000**.
 
 Apagar (el historial se queda en el volumen `limon-pg`):
 
