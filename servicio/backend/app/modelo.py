@@ -5,8 +5,10 @@ al construirla) y el mismo modelo/preprocesamiento.py. Así la API y Spark dan l
 """
 import hashlib
 import io
+import json
 import os
 import time
+import urllib.request
 
 import numpy as np
 
@@ -14,10 +16,31 @@ from app.inferencia import Clasificador
 
 DIR_MODELO = os.environ.get("DIR_MODELO", "/modelo")
 VERSION_MODELO = os.environ.get("VERSION_MODELO", "modelo-v1")
+URL_MODELO = os.environ.get("URL_MODELO",
+                            "https://github.com/ByArk3/percepcion-limones/releases/download/modelo-v1/resnet18_limon.pt")
+
+
+def asegurar_modelo():
+    """Si modelo/resnet18_limon.pt no está (por ejemplo, en una laptop recién clonada), lo baja de la Release
+    modelo-v1 una sola vez y comprueba que su SHA-256 sea el de modelo_info.json. Si no coincide, no lo usa."""
+    info = json.load(open(os.path.join(DIR_MODELO, "modelo_info.json"), encoding="utf-8"))
+    ruta = os.path.join(DIR_MODELO, info.get("archivo", "resnet18_limon.pt"))
+    if os.path.exists(ruta):
+        return
+    print(f"No está {ruta}: se descarga de {URL_MODELO}", flush=True)
+    tmp = ruta + ".descargando"
+    urllib.request.urlretrieve(URL_MODELO, tmp)
+    sha = hashlib.sha256(open(tmp, "rb").read()).hexdigest()
+    if info.get("sha256") and sha != info["sha256"]:
+        os.remove(tmp)
+        raise RuntimeError(f"El modelo descargado tiene SHA-256 {sha}, distinto del de modelo_info.json")
+    os.replace(tmp, ruta)
+    print(f"Modelo descargado y verificado (SHA-256 {sha[:16]}...)", flush=True)
 
 
 class Servicio:
     def __init__(self):
+        asegurar_modelo()
         t0 = time.perf_counter()
         self.clf = Clasificador(DIR_MODELO, hilos=int(os.environ.get("HILOS_TORCH", "0")) or None)
         ruta_pt = os.path.join(DIR_MODELO, self.clf.info.get("archivo", "resnet18_limon.pt"))

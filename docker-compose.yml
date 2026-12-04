@@ -1,12 +1,13 @@
 # Servicio de inferencia (sección 8.1): frontend + backend + base de datos, cada uno en su contenedor.
 #
-#   copy .env.ejemplo .env          (solo la primera vez)
 #   docker compose up -d --build
 #   abrir http://localhost:7000
 #
-# Antes: modelo/resnet18_limon.pt descargado de la Release modelo-v1 (ver modelo/README.md).
-# El pipeline de Spark (sección 7) va aparte: pipeline/README.md. Sus resultados en Parquet
-# quedan en el volumen limon-datos, que el backend lee para la pestaña "Lotes de Spark".
+# Nada más. Si falta modelo/resnet18_limon.pt, el backend lo baja de la Release modelo-v1 al arrancar
+# y comprueba su SHA-256. La clave de PostgreSQL es solo local; para cambiarla, copiar .env.ejemplo a .env.
+# El pipeline de Spark (sección 7) va aparte: pipeline/README.md. Sus resultados en Parquet quedan en el
+# volumen limon-datos; si en este equipo no se corrió Spark, la pestaña "Lotes de Spark" carga el CSV real
+# de la corrida del 16-nov (resultados_spark/tablas/spark_predicciones.csv).
 
 services:
   db:
@@ -14,7 +15,7 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-limon}
       POSTGRES_USER: ${POSTGRES_USER:-limon}
-      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD (copia .env.ejemplo a .env)}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-limon_local_2026}"
     volumes:
       - limon-pg:/var/lib/postgresql/data
     healthcheck:
@@ -30,13 +31,14 @@ services:
       dockerfile: servicio/backend/Dockerfile
     image: limon-backend:1.0
     environment:
-      URL_DB: postgresql://${POSTGRES_USER:-limon}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-limon}
+      URL_DB: postgresql://${POSTGRES_USER:-limon}:${POSTGRES_PASSWORD:-limon_local_2026}@db:5432/${POSTGRES_DB:-limon}
       DIR_MODELO: /modelo
       VERSION_MODELO: modelo-v1
       DIR_PARQUET_SPARK: /datos/resultados_spark
     volumes:
-      - ./modelo:/modelo:ro                       # el .pt viene de la Release (no está en git)
+      - ./modelo:/modelo                          # el .pt viene de la Release (si falta, el backend lo baja)
       - limon-datos:/datos:ro                     # Parquet que deja el job de Spark
+      - ./resultados_spark:/resultados_spark:ro   # CSV real de Spark (respaldo si no hay Parquet)
       - ./pruebas:/pruebas:ro                     # scripts de evidencia (latencia, fotos nuevas)
       - ./resultados_servicio:/resultados_servicio
     ports:

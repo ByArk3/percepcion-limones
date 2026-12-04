@@ -31,6 +31,7 @@ EXT_FOTO = (".jpg", ".jpeg", ".png")
 MAX_FOTOS_ZIP = int(os.environ.get("MAX_FOTOS_ZIP", "300"))
 MAX_MB = int(os.environ.get("MAX_MB", "200"))
 DIR_PARQUET_SPARK = os.environ.get("DIR_PARQUET_SPARK", "/datos/resultados_spark")
+CSV_SPARK = os.environ.get("CSV_SPARK", "/resultados_spark/tablas/spark_predicciones.csv")
 LOTE_INFERENCIA = 16
 LADO_MINIATURA = 480          # px del lado mayor: sirve para la columna Foto y para verla en grande en la página
 
@@ -153,11 +154,10 @@ def historial(limite: int = 50):
 
 @app.post("/lotes/sincronizar")
 def lotes_sincronizar():
-    if not os.path.isdir(DIR_PARQUET_SPARK):
-        raise HTTPException(404, f"No hay resultados de Spark en {DIR_PARQUET_SPARK}. Corre primero el job batch.")
-    cargados = bd.sincronizar_spark(DIR_PARQUET_SPARK)
+    cargados = bd.sincronizar_spark(DIR_PARQUET_SPARK, CSV_SPARK)
     if not cargados:
-        raise HTTPException(404, "No se encontró ninguna carpeta lote=... con Parquet.")
+        raise HTTPException(404, f"No hay resultados de Spark ni en {DIR_PARQUET_SPARK} ni en {CSV_SPARK}. "
+                                 "Corre primero el job batch.")
     return {"cargados": cargados}
 
 

@@ -80,14 +80,21 @@ def historial(limite=50):
     return dict(total=sum(conteo.values()), por_clase=conteo, ultimas=filas)
 
 
-def sincronizar_spark(dir_parquet):
+def sincronizar_spark(dir_parquet, csv_respaldo=None):
     """Lee el Parquet que deja job_batch.py (una carpeta lote=AAAA-MM-DD por lote) y lo copia a la base.
+    Si en este equipo no se corrió Spark (no hay Parquet), usa el CSV con las mismas predicciones que dejó
+    job_batch.py en la corrida real (resultados_spark/tablas/spark_predicciones.csv, en el repositorio).
     Si el lote ya estaba cargado, se reemplaza (se puede correr varias veces)."""
-    cargados = []
+    tablas = []
     for carpeta in sorted(glob.glob(os.path.join(dir_parquet, "lote=*"))):
-        lote = os.path.basename(carpeta).split("=", 1)[1]
-        df = pd.read_parquet(carpeta)                          # prediccion sale de las carpetas prediccion=...
-        df["prediccion"] = df["prediccion"].astype(str)
+        tablas.append((os.path.basename(carpeta).split("=", 1)[1], pd.read_parquet(carpeta), "Parquet de Spark"))
+    if not tablas and csv_respaldo and os.path.exists(csv_respaldo):
+        df = pd.read_csv(csv_respaldo, dtype={"lote": str})
+        for lote, d in df.groupby("lote"):
+            tablas.append((lote, d, "CSV de la corrida de Spark (resultados_spark)"))
+    cargados = []
+    for lote, df, origen in tablas:
+        df["prediccion"] = df["prediccion"].astype(str)        # en el Parquet sale de las carpetas prediccion=...
         filas = [(lote, r.path, r.celular, r.clase, r.md5, r.prediccion, r.prob_verde, r.prob_pinton, r.prob_maduro)
                  for r in df.itertuples(index=False)]
         with conexion() as con, con.cursor() as cur:
@@ -95,7 +102,7 @@ def sincronizar_spark(dir_parquet):
             cur.executemany("""INSERT INTO predicciones_spark (lote, path, celular, clase_etiqueta, md5, prediccion,
                                prob_verde, prob_pinton, prob_maduro) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",
                             filas)
-        cargados.append(dict(lote=lote, fotos=len(filas)))
+        cargados.append(dict(lote=lote, fotos=len(filas), origen=origen))
     return cargados
 
 

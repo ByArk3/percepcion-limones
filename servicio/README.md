@@ -48,12 +48,15 @@ La foto no se guarda; solo su huella MD5.
 
 ## Cómo correrlo (PowerShell, en la carpeta del repositorio)
 
-Requisito: `modelo\resnet18_limon.pt` descargado de la Release `modelo-v1` (ver `modelo/README.md`).
+Solo hace falta Docker Desktop, git e internet la primera vez. No hace falta Spark, el dataset ni un `.env`:
+
+- si falta `modelo\resnet18_limon.pt`, el backend lo baja de la Release `modelo-v1` al arrancar y comprueba que su
+  SHA-256 sea el de `modelo_info.json` (si no coincide, no arranca);
+- la clave de PostgreSQL tiene un valor local por defecto (para cambiarla: `copy .env.ejemplo .env` y editarla).
 
 ```powershell
 cd D:\Proyectos\percepcion-limones\repo
 git pull
-copy .env.ejemplo .env
 docker compose up -d --build
 docker compose ps
 ```
@@ -111,8 +114,10 @@ y deja `resultados_servicio/fotos_nuevas.txt`.
 
 **5. Lotes de Spark en la web**
 
-Después de correr el job de Spark (`pipeline/README.md`), en la pestaña **Lotes de Spark** pulsar
-**Cargar resultados de Spark**. El backend lee el Parquet del volumen `limon-datos` y lo copia a PostgreSQL.
+En la pestaña **Lotes de Spark** pulsar **Cargar resultados de Spark**. Si en ese equipo se corrió el job de Spark
+(`pipeline/README.md`), el backend lee el Parquet del volumen `limon-datos`. Si no (por ejemplo, en la laptop de la
+exposición), carga `resultados_spark/tablas/spark_predicciones.csv`: las mismas 236 predicciones que escribió el job en la
+corrida real del 16-nov. La página dice de cuál de los dos salió el lote.
 
 ## Qué se probó en la nube (no son cifras del informe)
 

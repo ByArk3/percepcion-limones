@@ -21,8 +21,9 @@ El informe final está en `docs/informe/` (Word y PDF). Decisiones del equipo: v
 
 ## Checklist para la exposición (laptop)
 
-1. `git pull` y descargar `resnet18_limon.pt` de la Release `modelo-v1` en `modelo\` (revisar el SHA-256, ver README).
-2. Con internet, el día anterior: `copy .env.ejemplo .env` y `docker compose up -d --build`.
+1. Con internet, antes de la exposición: `git clone https://github.com/ByArk3/percepcion-limones.git` (o `git pull`)
+   y `docker compose up -d --build`. No hace falta nada más: el modelo se baja solo de la Release y se verifica su SHA-256.
+2. En la pestaña Lotes de Spark, pulsar "Cargar resultados de Spark" (carga el lote real del 16-nov, 236 fotos).
 3. Abrir http://localhost:7000 (página web) y http://localhost:8000/docs (API).
 4. Llevar fotos nuevas de limón sutil de las tres clases y un `.zip` chico para `/predict_lote`.
 5. Opcional: `python pruebas/medir_latencia.py ...` en la laptop (ver `servicio/README.md`) y anotar el procesador.

@@ -263,7 +263,7 @@ $("sincronizar").addEventListener("click", async () => {
     const d = await r.json();
     if (!r.ok) throw new Error(d.detail || r.status);
     await cargarLotes();
-    mensaje("Cargado: " + d.cargados.map((c) => `lote ${c.lote} (${c.fotos} fotos)`).join(", "), false, "mensaje-lotes");
+    mensaje("Cargado: " + d.cargados.map((c) => `lote ${c.lote} (${c.fotos} fotos, desde ${c.origen})`).join(", "), false, "mensaje-lotes");
   } catch (e) {
     mensaje(`No se pudo cargar: ${e.message}`, true, "mensaje-lotes");
   } finally {
