@@ -3,6 +3,16 @@ const API = "/api";
 const CLASES = ["verde", "pinton", "maduro"];
 const NOMBRE = { verde: "Verde", pinton: "Pintón", maduro: "Maduro", error: "Error" };
 let ultimoZip = null;
+// Teléfono de cada código de celular (notebooks/Ordenar_fotos_Drive_Grupo3.ipynb y data/README.md).
+// FRANCO es el código antiguo de R14P. Las 16 fotos con código LEONCIO se tomaron con un iPhone, no con su A56.
+const TELEFONO = {
+  A26: "Samsung Galaxy A26 · Ark",
+  RN10: "Xiaomi Redmi Note 10 Pro · Guinno",
+  R14P: "Xiaomi Redmi 14 Pro · Franco",
+  FRANCO: "Xiaomi Redmi 14 Pro · Franco",
+  A56: "Samsung Galaxy A56 5G · Leoncio",
+  LEONCIO: "iPhone · Leoncio",
+};
 
 const $ = (id) => document.getElementById(id);
 const pct = (p) => (p == null ? "-" : (100 * p).toFixed(1) + " %");
@@ -245,8 +255,8 @@ async function cargarLotes() {
       claves[k][x.prediccion] = x.fotos;
     });
     $("tabla-lotes-detalle").innerHTML =
-      "<tr><th>Lote</th><th>Celular</th>" + CLASES.map((c) => `<th class="num">${NOMBRE[c]}</th>`).join("") + '<th class="num">Total</th></tr>' +
-      Object.values(claves).map((f) => `<tr><td>${esc(f.lote)}</td><td>${esc(f.celular)}</td>` +
+      "<tr><th>Lote</th><th>Celular</th><th>Teléfono</th>" + CLASES.map((c) => `<th class="num">${NOMBRE[c]}</th>`).join("") + '<th class="num">Total</th></tr>' +
+      Object.values(claves).map((f) => `<tr><td>${esc(f.lote)}</td><td>${esc(f.celular)}</td><td>${esc(TELEFONO[f.celular] || "-")}</td>` +
         CLASES.map((c) => `<td class="num c-${c}">${f[c]}</td>`).join("") +
         `<td class="num">${CLASES.reduce((s, c) => s + f[c], 0) + f.error}</td></tr>`).join("");
   } catch (e) {
