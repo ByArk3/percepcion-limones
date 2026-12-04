@@ -156,10 +156,10 @@ function mostrarZip(r) {
   $("resumen-zip").innerHTML = cifras(r.conteo, r.fotos);
   $("detalle-zip").textContent = `${r.fotos} fotos en ${r.tiempo_total_s} s · modelo ${r.version_modelo}`;
   $("tabla-zip").innerHTML =
-    `<tr><th>Foto</th><th>Archivo</th><th>Clase</th>${CLASES.map((c) => `<th class="num">${NOMBRE[c]}</th>`).join("")}</tr>` +
-    r.resultados.map((x, i) => `<tr><td>` +
+    `<tr><th>Archivo</th><th>Foto</th><th>Clase</th>${CLASES.map((c) => `<th class="num">${NOMBRE[c]}</th>`).join("")}</tr>` +
+    r.resultados.map((x, i) => `<tr><td>${esc(x.archivo)}</td><td>` +
       (x.miniatura ? `<img class="mini" src="${x.miniatura}" alt="${esc(x.archivo)}" data-i="${i}" title="Clic para ver en grande">` : "-") +
-      `</td><td>${esc(x.archivo)}</td><td class="c-${x.clase}"><b>${NOMBRE[x.clase]}</b></td>` +
+      `</td><td class="c-${x.clase}"><b>${NOMBRE[x.clase]}</b></td>` +
       CLASES.map((c) => `<td class="num">${pct(x.probabilidades?.[c])}</td>`).join("") + "</tr>").join("");
   $("resultado-zip").classList.remove("oculto");
 }
